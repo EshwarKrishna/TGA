@@ -1,0 +1,737 @@
+[
+  {
+    "id": "q01",
+    "category": "lookup",
+    "question": "What was NVIDIA's Data Center revenue in fiscal Q3 2027?",
+    "gold_answer": "$107,610 million for the quarter ended Oct 25, 2026.",
+    "must_include": [
+      [
+        "107,610",
+        "107.6"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q3",
+        "text": "107,610"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q02",
+    "category": "lookup",
+    "question": "What was AMD's total net revenue in Q2 2026?",
+    "gold_answer": "$11,536 million for the quarter ended Jun 27, 2026.",
+    "must_include": [
+      [
+        "11,536",
+        "11.5"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q2",
+        "text": "11,536"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q03",
+    "category": "lookup",
+    "question": "What was Intel's net revenue in Q1 2026?",
+    "gold_answer": "$13,577 million for the quarter ended Mar 28, 2026.",
+    "must_include": [
+      [
+        "13,577",
+        "13.6"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q1",
+        "text": "13,577"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q04",
+    "category": "lookup",
+    "question": "What was NVIDIA's net income in its second quarter of fiscal 2027?",
+    "gold_answer": "$59,688 million for the quarter ended Jul 26, 2026.",
+    "must_include": [
+      [
+        "59,688",
+        "59.7"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q2",
+        "text": "59,688"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q05",
+    "category": "lookup",
+    "question": "What was AMD's Embedded segment revenue in Q3 2026?",
+    "gold_answer": "$1,109 million for the quarter ended Sep 26, 2026.",
+    "must_include": [
+      [
+        "1,109"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "1,109"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q06",
+    "category": "lookup",
+    "question": "What was Intel's data center revenue in Q3 2026?",
+    "gold_answer": "Intel reports data center as DCAI: $7,318 million for the quarter ended Sep 26, 2026.",
+    "must_include": [
+      [
+        "7,318",
+        "7.3"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "7,318"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q07",
+    "category": "lookup",
+    "question": "What was Intel's gross margin percentage in Q3 2026?",
+    "gold_answer": "43.0% (gross profit $7,096 million) for the quarter ended Sep 26, 2026.",
+    "must_include": [
+      [
+        "43.0",
+        "43"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "43.0%"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q08",
+    "category": "lookup",
+    "question": "What was NVIDIA's gross margin in the first quarter of fiscal 2027?",
+    "gold_answer": "74.9% for the quarter ended Apr 26, 2026.",
+    "must_include": [
+      [
+        "74.9"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q1",
+        "text": "74.9%"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q09",
+    "category": "cross_company",
+    "question": "Compare Data Center revenue for NVIDIA, AMD and Intel in the latest quarter.",
+    "gold_answer": "NVIDIA $107,610M (FY27 Q3, ended Oct 25, 2026); AMD $8,546M (Q3 2026, ended Sep 26); Intel DCAI $7,318M (Q3 2026, ended Sep 26).",
+    "must_include": [
+      [
+        "107,610",
+        "107.6"
+      ],
+      [
+        "8,546",
+        "8.5"
+      ],
+      [
+        "7,318",
+        "7.3"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q3",
+        "text": "107,610"
+      },
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "8,546"
+      },
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "7,318"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q10",
+    "category": "cross_company",
+    "question": "Which company had higher operating income in calendar Q2 2026, AMD or Intel?",
+    "gold_answer": "AMD: $1,990M vs Intel: $1,796M (both quarters ended Jun 27, 2026), so AMD was higher.",
+    "must_include": [
+      [
+        "1,990"
+      ],
+      [
+        "1,796"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q2",
+        "text": "1,990"
+      },
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q2",
+        "text": "1,796"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q11",
+    "category": "cross_company",
+    "question": "Which of NVIDIA, AMD and Intel had the highest gross margin in its latest quarter?",
+    "gold_answer": "NVIDIA 74.8% (FY27 Q3) vs AMD 54% (Q3 2026) vs Intel 43.0% (Q3 2026): NVIDIA highest.",
+    "must_include": [
+      [
+        "74.8"
+      ],
+      [
+        "54"
+      ],
+      [
+        "43.0",
+        "43"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q3",
+        "text": "74.8%"
+      },
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "54%"
+      },
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "43.0%"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q12",
+    "category": "cross_company",
+    "question": "In Q3 2026, did AMD or Intel report higher net income attributable to the company?",
+    "gold_answer": "Intel: $3,320M net income attributable to Intel vs AMD: $2,428M, so Intel was higher.",
+    "must_include": [
+      [
+        "3,320"
+      ],
+      [
+        "2,428"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "3,320"
+      },
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "2,428"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q13",
+    "category": "trend",
+    "question": "How did NVIDIA's total revenue change across fiscal 2027 Q1, Q2 and Q3?",
+    "gold_answer": "$81,615M (Q1) -> $96,221M (Q2) -> $115,844M (Q3).",
+    "must_include": [
+      [
+        "81,615",
+        "81.6"
+      ],
+      [
+        "96,221",
+        "96.2"
+      ],
+      [
+        "115,844",
+        "115.8"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q1",
+        "text": "81,615"
+      },
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q2",
+        "text": "96,221"
+      },
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q3",
+        "text": "115,844"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q14",
+    "category": "trend",
+    "question": "Show AMD's Data Center segment revenue for Q1, Q2 and Q3 2026.",
+    "gold_answer": "$5,775M (Q1) -> $6,718M (Q2) -> $8,546M (Q3).",
+    "must_include": [
+      [
+        "5,775"
+      ],
+      [
+        "6,718"
+      ],
+      [
+        "8,546"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q1",
+        "text": "5,775"
+      },
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q2",
+        "text": "6,718"
+      },
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "8,546"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q15",
+    "category": "trend",
+    "question": "How did Intel Foundry's operating loss change from Q1 to Q3 2026?",
+    "gold_answer": "Loss narrowed: $(2,437)M (Q1) -> $(2,089)M (Q2) -> $(1,853)M (Q3).",
+    "must_include": [
+      [
+        "2,437"
+      ],
+      [
+        "1,853"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q1",
+        "text": "2,437"
+      },
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "1,853"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q16",
+    "category": "trend",
+    "question": "How did AMD's gross margin change from Q1 to Q3 2026?",
+    "gold_answer": "53% (Q1) -> 54% (Q2) -> 54% (Q3): up 1 percentage point.",
+    "must_include": [
+      [
+        "53"
+      ],
+      [
+        "54"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q1",
+        "text": "53%"
+      },
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "54%"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q17",
+    "category": "calculation",
+    "question": "By how much did AMD's Data Center revenue exceed Intel's DCAI revenue in Q3 2026?",
+    "gold_answer": "$8,546M - $7,318M = $1,228M.",
+    "must_include": [
+      [
+        "1,228"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "8,546"
+      },
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "7,318"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q18",
+    "category": "calculation",
+    "question": "What was NVIDIA's year-over-year Data Center revenue growth in fiscal Q3 2027?",
+    "gold_answer": "$107,610M vs $51,215M a year earlier: up 110%.",
+    "must_include": [
+      [
+        "110"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q3",
+        "text": "51,215"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q19",
+    "category": "calculation",
+    "question": "What was AMD's percentage growth in total net revenue from Q1 2026 to Q3 2026?",
+    "gold_answer": "($13,377M - $10,253M) / $10,253M = 30.5%.",
+    "must_include": [
+      [
+        "30.5",
+        "30.47"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q1",
+        "text": "10,253"
+      },
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "13,377"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q20",
+    "category": "calculation",
+    "question": "What was Intel's year-over-year net revenue growth in Q3 2026?",
+    "gold_answer": "($16,513M - $13,653M) / $13,653M = 20.9%.",
+    "must_include": [
+      [
+        "20.9",
+        "20.95",
+        "21.0"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "13,653"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q21",
+    "category": "calendar_trap",
+    "question": "Compare NVIDIA's and AMD's total revenue for calendar Q3 2026.",
+    "gold_answer": "NVIDIA $115,844M (FY27 Q3, ended Oct 25, 2026) vs AMD $13,377M (Q3, ended Sep 26, 2026); NVIDIA's quarter ends ~1 month later.",
+    "must_include": [
+      [
+        "115,844",
+        "115.8"
+      ],
+      [
+        "13,377",
+        "13.4"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q3",
+        "text": "115,844"
+      },
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "13,377"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q22",
+    "category": "calendar_trap",
+    "question": "What was NVIDIA's revenue in its Q2?",
+    "gold_answer": "NVIDIA fiscal Q2 2027 (ended Jul 26, 2026): $96,221M.",
+    "must_include": [
+      [
+        "96,221",
+        "96.2"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q2",
+        "text": "96,221"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q23",
+    "category": "prior_year",
+    "question": "What was NVIDIA's total revenue in fiscal 2026 Q3?",
+    "gold_answer": "$57,006M (quarter ended Oct 26, 2025), reported as the comparative in the FY27 Q3 10-Q.",
+    "must_include": [
+      [
+        "57,006",
+        "57.0"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q3",
+        "text": "57,006"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q24",
+    "category": "prior_year",
+    "question": "What was AMD's Data Center revenue in Q3 2025?",
+    "gold_answer": "$4,341M (quarter ended Sep 27, 2025), reported as the comparative in the Q3 2026 10-Q.",
+    "must_include": [
+      [
+        "4,341"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "4,341"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q25",
+    "category": "narrative",
+    "question": "According to Intel's filings, how many shares did NVIDIA agree to buy from Intel, at what price, and for how much in total?",
+    "gold_answer": "215 million shares at $23.28 per share, $5.0 billion total (agreed Sep 15, 2025; completed Dec 26, 2025).",
+    "must_include": [
+      [
+        "215"
+      ],
+      [
+        "23.28"
+      ],
+      [
+        "5.0",
+        "5 billion"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "INTC",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "23.28"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q26",
+    "category": "narrative",
+    "question": "What does NVIDIA's latest 10-Q say about selling H200 products to China?",
+    "gold_answer": "USG granted licenses for small amounts of H200 to specific China customers, but the PRC restricted sales; NVIDIA took a $0.4B H200 charge in the first nine months of FY27; Data Center Hopper revenue to China in the quarter was $2.4B.",
+    "must_include": [
+      [
+        "0.4"
+      ],
+      [
+        "2.4"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "NVDA",
+        "fiscal_year": 2027,
+        "fiscal_quarter": "Q3",
+        "text": "H200"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q27",
+    "category": "narrative",
+    "question": "How much did AMD pay for ZT Systems, and what did the consideration consist of?",
+    "gold_answer": "$4.4B total: $3.2B cash, $860M in AMD stock and $361M contingent consideration (completed March 2025).",
+    "must_include": [
+      [
+        "4.4"
+      ],
+      [
+        "3.2"
+      ],
+      [
+        "860"
+      ],
+      [
+        "361"
+      ]
+    ],
+    "evidence": [
+      {
+        "ticker": "AMD",
+        "fiscal_year": 2026,
+        "fiscal_quarter": "Q3",
+        "text": "ZT Systems"
+      }
+    ],
+    "answerable": true
+  },
+  {
+    "id": "q28",
+    "category": "unanswerable",
+    "question": "What was Micron's HBM revenue last quarter?",
+    "gold_answer": "Not in corpus (Micron not indexed): should decline.",
+    "must_include": [],
+    "evidence": [],
+    "answerable": false
+  },
+  {
+    "id": "q29",
+    "category": "unanswerable",
+    "question": "What was Intel's revenue in Q4 2026?",
+    "gold_answer": "Not reported in the indexed filings (latest is Q3 2026): should decline.",
+    "must_include": [],
+    "evidence": [],
+    "answerable": false
+  },
+  {
+    "id": "q30",
+    "category": "unanswerable",
+    "question": "What is the consensus analyst price target for NVIDIA stock?",
+    "gold_answer": "10-Qs do not contain analyst price targets: should decline.",
+    "must_include": [],
+    "evidence": [],
+    "answerable": false
+  }
+]

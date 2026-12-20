@@ -1,1 +1,4 @@
 .DS_Store
+
+# Secrets (API keys)
+/Week 2 Project/.env

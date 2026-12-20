@@ -1,0 +1,9 @@
+category,fixed,fixed+rerank,structure-aware,structure-aware+rerank
+calculation,100%,75%,100%,100%
+calendar_trap,50%,100%,100%,100%
+cross_company,100%,100%,75%,75%
+lookup,100%,100%,88%,100%
+narrative,100%,67%,67%,100%
+prior_year,50%,50%,50%,100%
+trend,100%,100%,100%,100%
+unanswerable,100%,100%,100%,100%
