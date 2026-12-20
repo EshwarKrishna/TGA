@@ -1,0 +1,5 @@
+config,evidence recall,all evidence found,MRR,numeric accuracy,judge: correct,judge: faithful,number check pass,correct refusals,false refusals,latency p50 (s),latency p90 (s)
+fixed-size | rerank off,100%,100%,0.67,93%,93%,93%,100%,100%,0%,5.8,7.7
+fixed-size | rerank on,100%,100%,0.76,93%,93%,85%,100%,100%,0%,6.1,8.0
+structure-aware | rerank off,95%,93%,0.67,85%,85%,89%,100%,100%,0%,5.3,9.9
+structure-aware | rerank on,100%,100%,0.65,93%,96%,96%,100%,100%,0%,6.0,7.5
