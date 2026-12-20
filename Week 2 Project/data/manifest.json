@@ -1,0 +1,101 @@
+[
+  {
+    "file": "amd-20260328.html",
+    "ticker": "AMD",
+    "company": "Advanced Micro Devices, Inc",
+    "form_type": "10-Q",
+    "fiscal_year": 2026,
+    "fiscal_quarter": "Q1",
+    "period_end": "2026-03-28",
+    "calendar_quarter": "2026-Q1",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  },
+  {
+    "file": "amd-20260627.html",
+    "ticker": "AMD",
+    "company": "Advanced Micro Devices, Inc",
+    "form_type": "10-Q",
+    "fiscal_year": 2026,
+    "fiscal_quarter": "Q2",
+    "period_end": "2026-06-27",
+    "calendar_quarter": "2026-Q2",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  },
+  {
+    "file": "amd-20260926.html",
+    "ticker": "AMD",
+    "company": "Advanced Micro Devices, Inc",
+    "form_type": "10-Q",
+    "fiscal_year": 2026,
+    "fiscal_quarter": "Q3",
+    "period_end": "2026-09-26",
+    "calendar_quarter": "2026-Q3",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  },
+  {
+    "file": "intc-20260328.html",
+    "ticker": "INTC",
+    "company": "Intel Corporation",
+    "form_type": "10-Q",
+    "fiscal_year": 2026,
+    "fiscal_quarter": "Q1",
+    "period_end": "2026-03-28",
+    "calendar_quarter": "2026-Q1",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  },
+  {
+    "file": "intc-20260627.html",
+    "ticker": "INTC",
+    "company": "Intel Corporation",
+    "form_type": "10-Q",
+    "fiscal_year": 2026,
+    "fiscal_quarter": "Q2",
+    "period_end": "2026-06-27",
+    "calendar_quarter": "2026-Q2",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  },
+  {
+    "file": "intc-20260926.html",
+    "ticker": "INTC",
+    "company": "Intel Corporation",
+    "form_type": "10-Q",
+    "fiscal_year": 2026,
+    "fiscal_quarter": "Q3",
+    "period_end": "2026-09-26",
+    "calendar_quarter": "2026-Q3",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  },
+  {
+    "file": "nvda-20260426.html",
+    "ticker": "NVDA",
+    "company": "Nvidia Corp",
+    "form_type": "10-Q",
+    "fiscal_year": 2027,
+    "fiscal_quarter": "Q1",
+    "period_end": "2026-04-26",
+    "calendar_quarter": "2026-Q1",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  },
+  {
+    "file": "nvda-20260726.html",
+    "ticker": "NVDA",
+    "company": "Nvidia Corp",
+    "form_type": "10-Q",
+    "fiscal_year": 2027,
+    "fiscal_quarter": "Q2",
+    "period_end": "2026-07-26",
+    "calendar_quarter": "2026-Q2",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  },
+  {
+    "file": "nvda-20261025.html",
+    "ticker": "NVDA",
+    "company": "Nvidia Corp",
+    "form_type": "10-Q",
+    "fiscal_year": 2027,
+    "fiscal_quarter": "Q3",
+    "period_end": "2026-10-25",
+    "calendar_quarter": "2026-Q3",
+    "source": "SEC EDGAR, manually downloaded 2026-12-19"
+  }
+]

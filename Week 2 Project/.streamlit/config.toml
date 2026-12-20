@@ -1,0 +1,10 @@
+[theme]
+base = "dark"
+primaryColor = "#19E3A1"              # silicon green (accents, toggles, focus)
+backgroundColor = "#070B10"           # die black
+secondaryBackgroundColor = "#0F1720"  # package grey (sidebar, inputs)
+textColor = "#E6EDF3"
+font = "sans serif"
+
+[server]
+headless = true
