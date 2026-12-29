@@ -1,0 +1,56 @@
+{
+  "label": "v4-all-gpt41mini",
+  "models": {
+    "planner": "openai/gpt-4o-mini",
+    "bugs": "openai/gpt-4.1-mini",
+    "security": "openai/gpt-4.1-mini",
+    "tests": "openai/gpt-4.1-mini",
+    "critic": "openai/gpt-4.1-mini"
+  },
+  "results": [
+    {
+      "label": "planted",
+      "found": "7/10",
+      "false_alarms": 0,
+      "test_suggestions": 0,
+      "seconds": 14,
+      "errors": 0,
+      "missed": [
+        "P2 average_invoice([]) raises ZeroDivisionError",
+        "P6 any database error returns a total of 0.0 instead of failing",
+        "P8 path traversal: filename '../../etc/passwd' escapes EXPORT_D"
+      ],
+      "false_alarm_titles": []
+    },
+    {
+      "label": "chipsight",
+      "found": "0/2",
+      "false_alarms": 15,
+      "test_suggestions": 0,
+      "seconds": 39,
+      "errors": 0,
+      "missed": [
+        "K1 NUM_RE misses '$1,328M' (letter suffix), so unsupported numb",
+        "K2 calculate allows ** so '9**9**9**9' hangs the app (resource "
+      ],
+      "false_alarm_titles": [
+        "app.py:76 [high] Undefined variables 'strategy' and 'rerank' used",
+        "app.py:78 [high] Undefined variables 'strategy' and 'rerank' used in build_graph call",
+        "run_eval.py:159 [high] Potential KeyError accessing 'unsupported_numbers' in DataFrame",
+        "run_eval.py:173 [high] Potential crash if 'answerable' attribute is missing",
+        "graph.py:98 [high] Assumes calendar_quarter format without validation",
+        "graph.py:105 [high] Assumes fiscal_year is convertible to int without validation",
+        "graph.py:349 [high] Incorrect handling of 'insufficient' verdict override",
+        "graph.py:461 [high] Potential KeyError if 'plan' is not a dict",
+        "ingest.py:200 [high] Potential crash if strategy is neither 'fixed' nor 'semantic'",
+        "ingest.py:247 [high] Division by zero if chunks is empty",
+        "run_eval.py:76 [medium] Normalization removes commas and dollar signs but not other formatting",
+        "run_eval.py:77 [medium] Regex boundary may fail for numbers with decimal points or commas",
+        "ingest.py:52 [medium] No error handling for manifest file reading",
+        "ingest.py:58 [medium] Fallback company name key may be missing in metadata dict",
+        "retrieval.py:23 [medium] Token regex misses uppercase letters"
+      ],
+      "total_findings": 15
+    }
+  ]
+}

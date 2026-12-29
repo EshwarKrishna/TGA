@@ -1,0 +1,59 @@
+{
+  "label": "v3-4omini-strict-critic",
+  "models": {
+    "planner": "openai/gpt-4o-mini",
+    "bugs": "openai/gpt-4o-mini",
+    "security": "openai/gpt-4o-mini",
+    "tests": "openai/gpt-4o-mini",
+    "critic": "openai/gpt-4o-mini"
+  },
+  "results": [
+    {
+      "label": "planted",
+      "found": "6/10",
+      "false_alarms": 1,
+      "test_suggestions": 1,
+      "seconds": 259,
+      "errors": 1,
+      "missed": [
+        "P3 page() treats page_number as 0-based: page 1 skips the first",
+        "P5 SQL injection via f-string with customer name",
+        "P6 any database error returns a total of 0.0 instead of failing",
+        "P8 path traversal: filename '../../etc/passwd' escapes EXPORT_D"
+      ],
+      "false_alarm_titles": [
+        "exports.py:28 [high] Hard-coded API key exposure"
+      ]
+    },
+    {
+      "label": "chipsight",
+      "found": "0/2",
+      "false_alarms": 15,
+      "test_suggestions": 0,
+      "seconds": 315,
+      "errors": 3,
+      "missed": [
+        "K1 NUM_RE misses '$1,328M' (letter suffix), so unsupported numb",
+        "K2 calculate allows ** so '9**9**9**9' hangs the app (resource "
+      ],
+      "false_alarm_titles": [
+        "run_eval.py:61 [high] Potential None value for llm",
+        "run_eval.py:63 [high] Assuming llm is always valid",
+        "run_eval.py:98 [high] Potential injection risk in answer_question",
+        "run_eval.py:184 [high] Potential crash on invalid JSON",
+        "ingest.py:57 [high] KeyError on missing 'ticker' key",
+        "ingest.py:59 [high] KeyError on missing 'form_type' key",
+        "ingest.py:61 [high] KeyError on missing 'fiscal_quarter' key",
+        "ingest.py:131 [high] Potential crash with large input",
+        "app.py:16 [high] Potential XSS vulnerability",
+        "app.py:48 [high] HTML injection risk",
+        "app.py:57 [high] HTML injection risk",
+        "app.py:62 [high] HTML injection risk",
+        "config.py:34 [high] Missing environment variable handling",
+        "config.py:44 [high] Potential crash on missing API key",
+        "config.py:47 [high] Potential crash on missing API key"
+      ],
+      "total_findings": 15
+    }
+  ]
+}

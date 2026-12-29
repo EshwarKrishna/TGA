@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR review agent walkthrough</title>
+<meta name="claude:search" content="A visual, line-by-line walkthrough of a multi-agent pull request code reviewer built with LangGraph. Readers click through the review pipeline (load, scan, plan, parallel reviewers, evidence check and critic, rank, human approval, publish), see what every tool does and why, read the real code with a plain-English note beside each line, and try playgrounds for the reviewer router, the evidence check and the vague-trigger filter. Dark annotated source reader, like a code review tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0A0D12;--panel:#121820;--line:#222c38;--ink:#E8EDF2;--dim:#9AA6B4;--green:#3FD68C;--gold:#E8A84A;--red:#FF6B6B;--blue:#6EA8FF;--violet:#B48CFF}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.1;margin:0 0 10px;font-weight:800}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+code{font-family:"JetBrains Mono",monospace;font-size:.92em}
+p code,li code,td code{background:#18212c;border:1px solid var(--line);border-radius:5px;padding:0 5px;overflow-wrap:anywhere}
+.dim{color:var(--dim)}.g{color:var(--green)}.o{color:var(--gold)}.r{color:var(--red)}.b{color:var(--blue)}.v{color:var(--violet)}
+nav{position:sticky;top:0;z-index:5;background:#0A0D12f2;border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:6px;padding:10px max(5vw,16px);white-space:nowrap}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:6px 12px;background:var(--panel)}
+nav a:hover,nav a:focus-visible{border-color:var(--green);outline:none}
+.scroll{overflow-x:auto}
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.map{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.lane{margin:4px 0 14px}
+.lane h3{font-size:14px;color:var(--dim);font-weight:600;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.f{display:block;text-decoration:none;color:var(--ink);border:1px solid #2f3c4a;background:#0E131A;border-radius:10px;padding:8px 10px;min-height:44px}
+.f b{display:block;font:700 14px "JetBrains Mono",monospace;color:var(--green)}
+.f span{font-size:13px;color:var(--dim)}
+.f.store b{color:var(--gold)}
+.f:hover,.f:focus-visible{border-color:var(--green);outline:none;background:#112319}
+.arw{color:var(--dim);font-weight:800}
+.chap{border-top:1px solid var(--line)}
+.step{display:inline-block;font-size:14px;color:var(--bg);background:var(--green);border-radius:99px;padding:2px 12px;font-weight:800;margin-bottom:10px}
+.file{display:inline-block;font:700 14px "JetBrains Mono",monospace;color:var(--gold);margin-left:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.say{list-style:none;padding:0;margin:8px 0}
+.say li{border-left:3px solid var(--green);background:var(--panel);border-radius:0 10px 10px 0;padding:8px 12px;margin:6px 0;font-size:15px}
+.say li b{color:var(--gold)}
+.code{background:#06090D;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
+.code .bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);font:500 13px "JetBrains Mono",monospace;color:var(--dim);flex-wrap:wrap}
+.code .bar button{min-height:36px;padding:2px 12px;font-size:14px}
+.code .head{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);font-size:13px;color:var(--dim);border-bottom:1px solid var(--line)}
+.code .head div{padding:4px 12px}.code .head div+div{border-left:1px solid var(--line)}
+.ln{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);border-top:1px solid #141c25}
+.ln:first-of-type{border-top:0}
+.ln pre{margin:0;padding:8px 12px;font:500 13px/1.6 "JetBrains Mono",monospace;color:#d2dbe4;white-space:pre;overflow-x:auto}
+.ln div{padding:8px 12px;font-size:14.5px;line-height:1.5;background:#0E131A;border-left:1px solid var(--line)}
+.ln.hl pre{background:#0f2418;color:var(--green)}
+.ln.hl div{background:#112319}
+.ln:hover pre,.ln:hover div{background:#16202b}
+@media(max-width:720px){.code .head{display:none}.ln{grid-template-columns:minmax(0,1fr)}.ln div{border-left:0;border-top:1px dashed #222c38}}
+.ex{margin-top:16px;border:1px solid #6b5230;background:linear-gradient(180deg,#1b1508,#121820 70%);border-radius:14px;padding:16px 18px}
+.ex .tag{display:inline-block;background:var(--gold);color:var(--bg);font-weight:800;font-size:13px;border-radius:99px;padding:2px 10px;margin-bottom:8px}
+.ex h3{color:var(--gold)}
+.ex pre,pre.box{background:#0A0D12;border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:12px;font:500 13px/1.6 "JetBrains Mono",monospace;overflow-x:auto}
+label{display:block;font-size:14px;color:var(--dim);margin-bottom:4px}
+select,textarea,input{font:16px Inter,sans-serif;color:var(--ink);background:#0A0D12;border:1px solid #2f3c4a;border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+textarea{font:15px/1.5 "JetBrains Mono",monospace;min-height:110px;resize:vertical}
+select:focus-visible,textarea:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:10px 0}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--green)}
+.out{background:#0A0D12;border:1px solid var(--line);border-radius:10px;padding:12px;font:500 14px/1.6 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.out .bad{background:#3a1c1c;color:#ffb0b0;border-radius:4px;padding:0 3px}
+.out .ok{background:#123527;color:var(--green);border-radius:4px;padding:0 3px}
+.out .warn{background:#3a2c12;color:#ffd08a;border-radius:4px;padding:0 3px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-weight:800;font-size:14px}
+.pill.ok{background:#123527;color:var(--green)}.pill.bad{background:#3a1c1c;color:#ffb0b0}.pill.warn{background:#3a2c12;color:#ffd08a}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+/* pipeline picture */
+.pipe{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;margin:18px 0 8px;align-items:stretch}
+@media(max-width:980px){.pipe{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.st{position:relative;text-align:left;border:1px solid #2f3c4a;border-radius:12px;background:var(--panel);padding:10px;min-height:96px;display:flex;flex-direction:column;gap:4px}
+.st b{font:700 14px "JetBrains Mono",monospace}
+.st span{font-size:13px;color:var(--dim);line-height:1.35}
+.st i{font-style:normal;font-size:12.5px;font-weight:700;border-radius:99px;padding:1px 8px;align-self:flex-start}
+.st[aria-pressed=true]{border-color:var(--gold);background:#1b1508}
+.who-code{background:#132a3f;color:var(--blue)}.who-ai{background:#2a1f45;color:var(--violet)}.who-human{background:#3a2c12;color:var(--gold)}.who-tool{background:#123527;color:var(--green)}
+.par{display:flex;gap:4px;flex-wrap:wrap}.par em{font-style:normal;font-size:12px;border:1px solid #3a2f55;border-radius:6px;padding:0 5px;color:var(--violet)}
+.detail{border:1px solid var(--line);border-radius:14px;background:#0E131A;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px}
+@media(max-width:820px){.detail{grid-template-columns:minmax(0,1fr)}}
+.detail h3{color:var(--gold)}
+.detail .go{display:inline-block;margin-top:6px;color:var(--green);font-weight:700;text-decoration:none}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--dim);margin-top:6px;align-items:center}
+.legend i{font-style:normal;font-size:12.5px;font-weight:700;border-radius:99px;padding:1px 8px}
+/* funnel */
+.fun{display:grid;gap:6px;margin-top:10px}
+.fun .r{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:10px;align-items:center}
+@media(max-width:560px){.fun .r{grid-template-columns:minmax(0,1fr)}}
+.fun .bar{height:26px;border-radius:6px;font:700 13px "JetBrains Mono",monospace;display:flex;align-items:center;padding:0 8px;color:var(--bg);white-space:nowrap;min-width:max-content}
+/* tool cards and trail */
+.tbx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:16px}
+.tc{border:1px solid #2f3c4a;background:var(--panel);border-radius:14px;padding:14px;scroll-margin-top:72px}
+.tc h3{margin:0 0 2px;font-size:17px}
+.tc .k{font-size:13px;color:var(--dim);margin:0 0 6px}
+.tc code.imp{display:block;background:#06090D;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;color:var(--green);margin:6px 0 8px;overflow-wrap:anywhere}
+.tc p{font-size:14.5px;margin:0 0 8px}
+.tc .why{color:var(--gold);font-weight:700}
+.tc .use{color:var(--blue);font-weight:700}
+.tc .in{display:flex;flex-wrap:wrap;gap:4px}
+.tc .in a{font-size:13px;color:var(--bg);background:var(--ink);border-radius:99px;padding:1px 9px;text-decoration:none;font-weight:700}
+.tc:target{outline:2px solid var(--gold)}
+.tl{margin:4px 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tl .th{font-size:13px;color:var(--dim);padding:6px 12px;background:#0E131A;border-bottom:1px solid var(--line)}
+.tl .tr{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);border-top:1px solid #141c25}
+.tl .tr:nth-child(2){border-top:0}
+.tl .tr a{padding:8px 12px;font-weight:700;color:var(--green);text-decoration:none;font-size:14.5px}
+.tl .tr a:hover,.tl .tr a:focus-visible{text-decoration:underline;outline:none}
+.tl .tr div{padding:8px 12px;font-size:14.5px;border-left:1px solid var(--line)}
+@media(max-width:600px){.tl .tr{grid-template-columns:minmax(0,1fr)}.tl .tr div{border-left:0;padding-top:0}}
+.trail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-top:14px}
+.trail .col{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px}
+.trail .col h3{font-size:16px}
+.trail ol{margin:6px 0 0;padding-left:20px;font-size:14.5px}
+.trail li{margin:4px 0}
+footer{color:var(--dim);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav aria-label="Sections"><div class="scroll">
+ <a href="#map">Map</a><a href="#flow">Flow</a><a href="#tools">Tools</a><a href="#c1">1 Settings</a><a href="#c2">2 Load</a><a href="#c3">3 Scan</a><a href="#c4">4 Plan</a><a href="#c5">5 Review</a><a href="#c6">6 Verify</a><a href="#c7">7 Rank</a><a href="#c8">8 Approve</a><a href="#c9">9 Publish</a><a href="#c10">10 Wire up</a><a href="#c11">11 App</a><a href="#c12">12 Exam</a>
+</div></nav>
+
+<section class="band" id="map"><div class="wrap hero">
+ <div>
+  <h1>How the PR review agent reviews code, line by line</h1>
+  <p>The agent is about 1,200 lines of Python in nine files. It takes a pull request, has three specialist AI reviewers read it in parallel, throws out anything it can't back up, and <b class="o">waits for you</b> before anything is written.</p>
+  <p>This page follows one review through the code. The worked examples use the planted-bug sample (<code>billing.py</code> and <code>exports.py</code>, 10 bugs planted on purpose) and your real ChipSight PR. Click any file on the map to jump to it.</p>
+  <div class="legend"><span>Who does each step:</span><i class="who-code">code</i><i class="who-tool">scanner</i><i class="who-ai">AI</i><i class="who-human">you</i></div>
+  <p class="dim" style="font-size:14px;margin-top:10px">Three steps have playgrounds: the reviewer router (step 4), the evidence check and the vague-trigger filter (step 6). They follow the same rules as the Python, rewritten in JavaScript for this page.</p>
+ </div>
+ <div class="map" aria-label="Map of the agent's files">
+  <div class="lane"><h3>Every review: <code>uv run streamlit run app.py</code></h3>
+   <div class="row">
+    <a class="f" href="#c11"><b>app.py</b><span>web page, approval</span></a><span class="arw" aria-hidden="true">&rarr;</span>
+    <a class="f" href="#c10"><b>graph.py</b><span>the 8-step flow</span></a>
+   </div></div>
+  <div class="lane"><h3>What graph.py calls on</h3>
+   <div class="row">
+    <a class="f" href="#c2"><b>sources.py</b><span>PR or folder, chunks</span></a>
+    <a class="f" href="#c3"><b>scanners.py</b><span>ruff, bandit, secrets</span></a>
+    <a class="f" href="#c5"><b>reviewers.py</b><span>prompts, forms, critic</span></a>
+    <a class="f" href="#c6"><b>evidence.py</b><span>does the quote exist?</span></a>
+   </div></div>
+  <div class="lane"><h3>Outputs</h3>
+   <div class="row">
+    <a class="f store" href="#c9"><b>reports/*.md</b><span>always saved</span></a><span class="arw" aria-hidden="true">+</span>
+    <a class="f store" href="#c9"><b>GitHub review</b><span>only if approved and allowed</span></a>
+   </div></div>
+  <div class="lane"><h3>Grading: <code>uv run python eval/run_eval.py</code></h3>
+   <div class="row">
+    <a class="f" href="#c12"><b>eval/run_eval.py</b><span>score vs answer key</span></a><span class="arw" aria-hidden="true">&rarr;</span>
+    <a class="f store" href="#c12"><b>answer_key.json</b><span>10 planted bugs</span></a>
+   </div></div>
+  <div class="lane" style="margin-bottom:0"><h3>Used by all of them</h3>
+   <div class="row"><a class="f" href="#c1"><b>config.py</b><span>models, limits, keys</span></a><a class="f" href="#c11"><b>cli.py</b><span>same flow in a terminal</span></a></div></div>
+ </div>
+</div></section>
+
+<section class="band chap" id="flow"><div class="wrap">
+ <h2>The review at a glance: click a step</h2>
+ <p>Eight steps, run by LangGraph. Steps 1 to 3 are plain code, so they cost nothing and never make things up. AI appears only in step 4 (the three reviewers) and inside step 5 (the critic). You come in at step 7, and nothing is written before you do.</p>
+ <div class="pipe" id="pipe" role="group" aria-label="Review steps"></div>
+ <div class="detail" id="pdet" aria-live="polite"></div>
+
+ <h3 style="margin-top:28px">How 15 reviewer findings become 11 comments (planted sample, real run)</h3>
+ <div class="fun" id="fun"></div>
+ <p class="dim" style="font-size:14px;margin-top:8px" id="fun-note"></p>
+
+ <h3 style="margin-top:28px">Who does what, when</h3>
+ <div class="trail">
+  <div class="col"><h3 class="b">Before any AI (steps 1–3)</h3><ol>
+   <li><b>gh CLI</b> downloads the diff and each file at the PR's commit.</li>
+   <li><b>sources.py</b> marks the changed lines and splits files into function-sized chunks.</li>
+   <li><b>ruff</b>, <b>bandit</b> and the <b>secrets check</b> scan the files.</li>
+   <li><b>plan()</b> decides which reviewer reads which chunk, and writes down why.</li></ol></div>
+  <div class="col"><h3 class="v">The AI reviewers (step 4)</h3><ol>
+   <li><b>LangGraph Send</b> starts one job per chunk and reviewer, all at once.</li>
+   <li><b>gpt-4o-mini</b> fills in a <b>Pydantic</b> form of findings, using scanner hits as hints.</li>
+   <li>A bad or missing answer gets <b>one retry</b>; a failed job is logged, not fatal.</li></ol></div>
+  <div class="col"><h3 class="g">Checking (steps 5–6)</h3><ol>
+   <li><b>evidence.py</b> drops findings whose quoted code doesn't exist.</li>
+   <li>The <b>critic</b> (AI) re-reads each file's findings; code drops low-confidence and vague ones.</li>
+   <li>Scanner hits become findings unless a reviewer rejected them.</li>
+   <li><b>rank()</b> merges duplicates and keeps the top 15.</li></ol></div>
+  <div class="col"><h3 class="o">You, then the write (steps 7–8)</h3><ol>
+   <li><b>interrupt()</b> pauses the run; the <b>checkpointer</b> saves it.</li>
+   <li><b>Streamlit</b> shows each finding: approve, edit or reject.</li>
+   <li><b>Command(resume=…)</b> continues the same run.</li>
+   <li><b>publish()</b> saves the report; posts to GitHub only if allowed.</li></ol></div>
+ </div>
+</div></section>
+
+<section class="band chap" id="tools"><div class="wrap">
+ <h2>The toolbox: what each tool is used for, and why</h2>
+ <p>Every library, service and helper the agent uses, with the line that brings it in. Each step below lists the tools it uses and exactly what they do there; click a tool name to come back to its card.</p>
+ <div class="tbx" id="tbx"></div>
+</div></section>
+
+<section class="band chap" id="c1"><div class="wrap">
+ <span class="step">Step 0</span><span class="file">src/pr_review_agent/config.py</span>
+ <h2>Settings: one model per agent, and hard limits</h2>
+ <div class="tl" data-tools="dotenv~load_dotenv() loads OPENROUTER_API_KEY; if this project has no key file yet, it reads Week 2's (by code, never printed).|openrouter~Every model call goes to OPENROUTER_BASE_URL.|lcopenai~get_llm(role) builds one ChatOpenAI client per role, cached."></div>
+ <p>Every file imports this one. The important idea: <b>each agent has its own model setting</b>, so the eval could compare gpt-4o-mini and gpt-4.1-mini per role without touching code. The limits at the bottom keep a review readable.</p>
+ <div class="code" data-k="cfg" data-t="config.py, lines 16 to 34 (trimmed)"></div>
+ <div class="ex"><span class="tag">Example</span><h3>Switching one agent's model</h3>
+  <p><code>MODEL_CRITIC=openai/gpt-4.1-mini uv run python eval/run_eval.py</code> ran the v3b eval: same reviewers, stronger critic. Planted-sample false alarms went from 1 to 0.</p>
+ </div>
+</div></section>
+
+<section class="band chap" id="c2"><div class="wrap">
+ <span class="step">Step 1</span><span class="file">src/pr_review_agent/sources.py &middot; load</span>
+ <h2>Load: which lines changed, and how to cut the file</h2>
+ <div class="tl" data-tools="gh~gh pr view gets the title and head commit; gh pr diff gets the diff; gh api downloads each file at that commit.|subprocess~_gh() runs the gh CLI and retries with backoff: 1s, then 2s.|re~parse_diff() reads the @@ hunk headers to find new-side line numbers.|ast~units() reads the file as a syntax tree to find where each function starts and ends.|dataclasses~ChangedFile and ReviewTarget hold path, text and changed lines."></div>
+ <ul class="say">
+  <li><b>From a PR:</b> the diff says <i>which</i> lines changed; the file at the PR's head commit gives the full text around them.</li>
+  <li><b>From a folder:</b> every line counts as new. That's how the planted-bug sample is reviewed.</li>
+  <li><b>Filtering:</b> only <code>.py</code> files, at most 12. Your ChipSight PR had 47 files; 37 were data, HTML or images and were skipped with a reason.</li>
+ </ul>
+ <div class="code" data-k="diff" data-t="sources.py, lines 114 to 131: turn a diff into changed line numbers"></div>
+ <div class="ex"><span class="tag">Example</span><h3>One-line change, real output of <code>parse_diff()</code></h3>
+<pre>@@ -18,4 +18,4 @@ def page(items: list, page_number: int) -> list:
+     """Return one page of results; page_number starts at 1."""   <span class="dim">line 18 → 19</span>
+<span class="r">-    start = (page_number - 1) * PAGE_SIZE</span>                     <span class="dim">removed: not counted</span>
+<span class="g">+    start = page_number * PAGE_SIZE</span>                             <span class="dim">added: new line 19</span>
+     return items[start:start + PAGE_SIZE]
+
+<span class="o">parse_diff(...)  →  {'billing.py': [19]}</span></pre>
+  <p style="font-size:15px">The hunk header says the new side starts at 18. The context line is 18, so the added line is 19. Reviewers are told to report only problems on or caused by lines like this one.</p>
+ </div>
+ <div class="code" data-k="units" data-t="sources.py, lines 64 to 81: cut the file into function-sized chunks"></div>
+ <div class="ex"><span class="tag">Example</span><h3>Why chunks: the change that took recall from 3/10 to 8/10</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>File</th><th>Lines</th><th>Chunks from <code>units()</code></th></tr></thead><tbody>
+   <tr><td><code>billing.py</code></td><td>44</td><td><code>(1, 26)</code> imports + 4 small functions, <code>(29, 44)</code> invoice_total + apply_discount</td></tr>
+   <tr><td><code>exports.py</code></td><td>36</td><td><code>(1, 23)</code>, <code>(26, 36)</code></td></tr>
+   <tr><td>ChipSight <code>graph.py</code></td><td>521</td><td>15 chunks, e.g. <code>(72, 113)</code> = resolve_filters</td></tr>
+  </tbody></table></div>
+  <p style="font-size:15px">Reading a whole 521-line file at once, gpt-4o-mini skimmed. Reading one chunk at a time (plus the file's imports and constants), it noticed the empty-list crash, the mutable default and the swallowed exception.</p>
+ </div>
+</div></section>
+
+<section class="band chap" id="c3"><div class="wrap">
+ <span class="step">Step 2</span><span class="file">src/pr_review_agent/scanners.py &middot; scan</span>
+ <h2>Scan: static tools first, because they don't guess</h2>
+ <div class="tl" data-tools="ruff~ruff check --select F,E9,B,BLE,PLE: undefined names, syntax errors, bugbear rules like the mutable default, blind except.|bandit~bandit -r: insecure calls such as pickle.loads, shell=True and SQL built from strings.|secrets~run_secrets(): a secret-looking variable name set to a long string literal.|tempfile~The files are written to a temporary folder so the tools can read them; it's deleted afterwards.|subprocess~Runs ruff and bandit as separate programs with a timeout."></div>
+ <p>None of the three tools runs the reviewed code; they only read it. Each returns a <code>ScanResult</code>, and a crash becomes <code>ok=False</code> with the error, so one broken tool never stops a review.</p>
+ <div class="code" data-k="secrets" data-t="scanners.py, lines 44 to 46 and 89 to 97"></div>
+ <div class="ex"><span class="tag">Example</span><h3>Real scanner hits on the planted sample</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Tool</th><th>Where</th><th>Rule</th><th>Planted bug?</th></tr></thead><tbody>
+   <tr><td>ruff</td><td><code>billing.py:24</code></td><td>B006 mutable default</td><td class="g">yes, P4</td></tr>
+   <tr><td>ruff</td><td><code>billing.py:34</code></td><td>BLE001 blind except</td><td class="g">yes, P6</td></tr>
+   <tr><td>bandit</td><td><code>billing.py:32</code></td><td>B608 SQL from a string</td><td class="g">yes, P5</td></tr>
+   <tr><td>bandit</td><td><code>exports.py:19</code></td><td>B301 pickle</td><td class="g">yes, P9</td></tr>
+   <tr><td>bandit</td><td><code>exports.py:23</code></td><td>B602 shell=True</td><td class="g">yes, P10</td></tr>
+   <tr><td>secrets</td><td><code>exports.py:9</code></td><td>PAYMENTS_API_KEY = "pk-demo-…"</td><td class="g">yes, P7 (bandit missed it)</td></tr>
+   <tr><td>bandit</td><td><code>exports.py:2</code>, <code>3</code></td><td>B403/B404 import pickle, subprocess</td><td class="dim">low: hints only</td></tr>
+   <tr><td>bandit</td><td><code>test_billing.py:5</code>, <code>6</code></td><td>B101 assert</td><td class="dim">test file: ignored</td></tr>
+  </tbody></table></div>
+  <p style="font-size:15px">6 of the 10 planted bugs are caught by scanners alone. The other 4 (the amount regex, empty list, pagination, path traversal) need a reviewer to reason about values.</p>
+ </div>
+</div></section>
+
+<section class="band chap" id="c4"><div class="wrap">
+ <span class="step">Step 3</span><span class="file">graph.py &middot; plan</span>
+ <h2>Plan: the orchestrator decides who reads what</h2>
+ <div class="tl" data-tools="re~RISKY looks for calls like eval, subprocess, pickle, open(, sql and requests. in each chunk.|langgraph~fan_out() turns each planned job into a Send(), which LangGraph runs in parallel."></div>
+ <ul class="say">
+  <li><b>Bugs reviewer:</b> every changed chunk.</li>
+  <li><b>Security reviewer:</b> only chunks with a scanner hit or a risky call. On ChipSight, <code>ui_theme.py</code> got no security review at all ("no risky calls and no scanner hits").</li>
+  <li><b>Tests reviewer:</b> once for the whole PR.</li>
+  <li><b>Every decision has a "why"</b> that the app and the report show.</li>
+ </ul>
+ <div class="code" data-k="plan" data-t="graph.py, lines 96 to 106: one job per chunk"></div>
+ <div class="code" data-k="fan" data-t="graph.py, lines 117 to 121: start all jobs at once"></div>
+ <div class="ex"><span class="tag">Try it</span><h3>Reviewer router playground</h3>
+  <p style="font-size:15px">Paste or edit a chunk. The page applies the same <code>RISKY</code> pattern as <code>plan()</code>. It starts on the real <code>compress_export</code> chunk from <code>exports.py</code>.</p>
+  <label for="rt-in">Chunk of code</label>
+  <textarea id="rt-in">def compress_export(filename: str) -> None:
+    subprocess.run(f"gzip -k {EXPORT_DIR / filename}", shell=True, check=True)</textarea>
+  <div class="ctl"><div><label for="rt-hit">Scanner hits in this chunk</label><select id="rt-hit"><option value="0">none</option><option value="1" selected>1 (bandit B602)</option><option value="2">2</option></select></div></div>
+  <div class="out" id="rt-out" aria-live="polite"></div>
+  <p class="dim" style="font-size:14px;margin-top:8px">A gap this page found: <code>RISKY</code> has no word boundary at the end, so <code>compile</code> matches <code>re.compile</code>, <code>exec</code> matches <code>execute(</code> and <code>sql</code> matches <code>sqlite3</code>. In the real run, billing.py lines 1–26 got a security review "uses compile, sql" for harmless code. Paste <code>AMOUNT_RE = re.compile(r"x")</code> to see it.</p>
+ </div>
+</div></section>
+
+<section class="band chap" id="c5"><div class="wrap">
+ <span class="step">Step 4</span><span class="file">graph.py &middot; review &middot; reviewers.py</span>
+ <h2>Review: three specialists fill in a form</h2>
+ <div class="tl" data-tools="mini~Reads one chunk and fills in a FileReview: findings, plus scanner hits it rejects.|pydantic~Finding forces line, quote, severity, title, trigger and suggestion; Literal limits severity to four words.|lcopenai~with_structured_output(FileReview, method=&quot;function_calling&quot;) makes the model answer as that form.|ast~changed_functions() lists every changed function for the tests reviewer, with its length.|threads~Not used here: LangGraph runs the Send jobs in parallel itself."></div>
+ <div class="two">
+  <div>
+   <h3>What each reviewer is told</h3>
+   <ul class="say">
+    <li><b>All:</b> only changed lines; every finding needs a concrete <i>trigger</i>; at most 5; an empty list is a good outcome; strict severity rules with examples.</li>
+    <li><b>Bugs:</b> wrong results, regexes that miss formats, off-by-one, None or empty crashes, swallowed errors.</li>
+    <li><b>Security:</b> injection, pickle, secrets, path traversal, resource exhaustion. Scanner hits are hints: confirm or reject with a reason.</li>
+    <li><b>Tests:</b> the 3 riskiest untested functions, each with a pytest to add.</li>
+   </ul>
+  </div>
+  <div>
+   <h3>What it sends back</h3>
+   <ul class="say">
+    <li><b>line</b> and <b>quote</b>: where, copied exactly, so step 5 can check it.</li>
+    <li><b>trigger</b>: "Calling X with Y does Z", the thing the critic judges.</li>
+    <li><b>rejected_tool_hits</b>: "B307 line 237: input is whitelisted…". These stop a scanner hit from becoming a finding.</li>
+   </ul>
+  </div>
+ </div>
+ <div class="code" data-k="review" data-t="graph.py, lines 141 to 150: one reviewer job"></div>
+ <div class="code" data-k="form" data-t="reviewers.py, lines 18 to 25 and 106 to 121: the form, and the retry"></div>
+ <div class="ex"><span class="tag">Example</span><h3 id="ex-raw-h">One real finding, as the bugs reviewer returned it</h3>
+<pre id="ex-raw"></pre>
+  <p style="font-size:15px">The retry in <code>_invoke()</code> was the fix in v5. Sometimes gpt-4o-mini answered in plain text instead of filling in the form. LangChain returned <code>None</code>, and a whole file's review disappeared with no error. Now that gets one corrective retry, and a second failure is logged as "not reviewed".</p>
+ </div>
+</div></section>
+
+<section class="band chap" id="c6"><div class="wrap">
+ <span class="step">Step 5</span><span class="file">graph.py &middot; verify &middot; evidence.py</span>
+ <h2>Verify: prove the code exists, then prove the bug is real</h2>
+ <div class="tl" data-tools="evidence~check() looks for the quote on the cited line, then 3 lines either side, then anywhere in the file.|mini~As the critic: re-reads the whole file with all its findings and gives keep or drop, a severity and a confidence of 1 to 5.|re~VAGUE spots hedged triggers (may, could, potential) with nothing concrete in them.|threads~ThreadPoolExecutor(6) runs the critic on several files at once."></div>
+ <p>Four filters, in order. The first is pure code, the second is AI, the last two are code again:</p>
+ <ul class="say">
+  <li><b>Evidence check:</b> the quoted code must exist at, or within 3 lines of, the cited line. Close misses get their line number corrected.</li>
+  <li><b>Critic:</b> a second AI pass that drops findings whose trigger is vague, intended or already handled.</li>
+  <li><b>Confidence and vagueness:</b> even if the critic says keep, code drops it when confidence is under 4 or the trigger is all hedging.</li>
+  <li><b>Scanner findings:</b> confirmed scanner hits join as findings, unless a reviewer rejected that exact rule and line.</li>
+ </ul>
+ <div class="code" data-k="evid" data-t="evidence.py, lines 37 to 48: the evidence check"></div>
+ <div class="ex"><span class="tag">Try it</span><h3>Evidence check playground</h3>
+  <p style="font-size:15px">The file is the real planted <code>billing.py</code> (44 lines). Pretend you're the reviewer: cite a line and a quote.</p>
+  <div class="ctl">
+   <div><label for="ev-line">Cited line</label><input id="ev-line" type="number" min="1" max="60" value="31"></div>
+   <div style="grid-column:span 2"><label for="ev-q">Quote</label><input id="ev-q" value="rows = conn.execute(f&quot;SELECT amount FROM invoices WHERE customer = '{customer}'&quot;).fetchall()"></div>
+  </div>
+  <div class="out" id="ev-out" aria-live="polite"></div>
+  <p class="dim" style="font-size:14px;margin-top:8px">Try line 31 (corrected to 32), the quote <code>return items</code> (matches 2 lines, rejected unless you cite one), or a made-up line (rejected).</p>
+ </div>
+ <div class="code" data-k="critic" data-t="graph.py, lines 176 to 186: applying the critic's verdicts"></div>
+ <div class="code" data-k="vague" data-t="graph.py, lines 232 to 239: the vague-trigger filter"></div>
+ <div class="ex"><span class="tag">Try it</span><h3>Vague-trigger filter playground</h3>
+  <label for="vg-in">Trigger written by a reviewer</label>
+  <input id="vg-in" value="If the input is malformed it may cause unexpected behavior">
+  <div style="margin-top:8px" id="vg-out" aria-live="polite"></div>
+  <p class="dim" style="font-size:14px;margin-top:8px">Real triggers to try: <code>Calling average_invoice([]) raises ZeroDivisionError</code> (kept) and <code>filters may be None, which could cause issues</code> (kept: "None" counts as concrete, a known gap).</p>
+ </div>
+ <div class="ex"><span class="tag">Example</span><h3>What got dropped in the real run, and why</h3>
+  <div class="scroll"><table class="stack" id="drop-t"><thead><tr><th>Finding</th><th>Dropped by</th><th>Reason</th></tr></thead><tbody></tbody></table></div>
+  <h3 style="margin-top:14px">What this run revealed: both drops were real bugs</h3>
+  <ul class="say">
+   <li><b>The vague filter was too strict.</b> "…can lead to unexpected behavior when the function is called multiple times" has a hedge and no digit or quoted value, so it was dropped, but the mutable default (P4) is real. The shell-injection drop didn't cost anything, because bandit's B602 came back as a scanner finding.</li>
+   <li><b>A reviewer misused the reject list.</b> The bugs reviewer put <code>ruff B006 line 24</code> into <code>rejected_tool_hits</code> while describing it as a real problem. <code>tool_findings()</code> trusted that, so the scanner finding for P4 was suppressed too.</li>
+   <li><b>Reviewers disagreed.</b> The security reviewer rejected bandit's pickle hit ("does not indicate untrusted data"), while the bugs reviewer reported it as high. Merging both roles saved it.</li>
+  </ul>
+  <p style="font-size:15px">Fixes would be: count words like "multiple times" or "called twice" as concrete, and only accept a rejection whose reason says why the hit is <i>not</i> a problem. These are not applied yet.</p>
+ </div>
+</div></section>
+
+<section class="band chap" id="c7"><div class="wrap">
+ <span class="step">Step 6</span><span class="file">graph.py &middot; rank</span>
+ <h2>Rank: one comment per problem, most important first</h2>
+ <div class="tl" data-tools="re~_same_issue() compares the words in two titles (4+ letters) to tell a duplicate from a neighbour."></div>
+ <ul class="say">
+  <li><b>Duplicate:</b> same file, lines at most 1 apart, and either a scanner finding, the same rule, or titles sharing 30% of their words. The bugs and security reviewers often both report pickle; that becomes one finding tagged with both roles.</li>
+  <li><b>Order:</b> severity, then the critic's confidence.</li>
+  <li><b>Limits:</b> at most 6 per file and 15 per PR. The rest are "held back" and listed in the report, not posted.</li>
+ </ul>
+ <div class="code" data-k="rank" data-t="graph.py, lines 255 to 268 (trimmed)"></div>
+ <div class="ex"><span class="tag">Example</span><h3>The bug this fixed: two problems, two lines apart</h3>
+<pre>billing.py:32  <span class="r">SQL injection</span>              rows = conn.execute(f"SELECT ... '{customer}'")
+billing.py:34  <span class="r">Swallowed exception</span>        except Exception:
+
+<span class="dim">v1 rule: same file and lines within 2  →</span> <span class="bad">merged into one, P6 lost</span>
+<span class="dim">v2 rule: lines within 1 AND similar title →</span> <span class="ok">kept as two findings</span></pre>
+ </div>
+</div></section>
+
+<section class="band chap" id="c8"><div class="wrap">
+ <span class="step">Step 7</span><span class="file">graph.py &middot; human</span>
+ <h2>Approve: the run stops and waits for you</h2>
+ <div class="tl" data-tools="langgraph~interrupt() pauses inside the node; InMemorySaver keeps the run under its thread_id; Command(resume=...) continues it."></div>
+ <p>This is the handout's "write actions deserve a human". <code>interrupt()</code> hands the findings to whoever is running the graph (the app or the terminal) and the run stops. It stays saved under its <code>thread_id</code> until a resume arrives, even across Streamlit's reruns.</p>
+ <div class="code" data-k="human" data-t="graph.py, lines 274 to 277"></div>
+ <div class="ex"><span class="tag">Example</span><h3>What the app sends back when you click Save</h3>
+<pre>Command(resume={
+  "F1": {"action": "approve"},
+  "F2": {"action": "reject"},
+  "F3": {"action": "approve", "comment": "Edited by a human: please fix this before merging."},
+  ...
+})</pre>
+  <p style="font-size:15px">In the automated app test, one finding was rejected and the button changed from "Save report with 8…" to "Save report with 7 approved findings". The saved report held exactly those 7.</p>
+ </div>
+</div></section>
+
+<section class="band chap" id="c9"><div class="wrap">
+ <span class="step">Step 8</span><span class="file">graph.py &middot; publish</span>
+ <h2>Publish: always a report, GitHub only with two keys</h2>
+ <div class="tl" data-tools="gh~gh api repos/…/pulls/N/reviews --method POST sends one review with line comments.|subprocess~Runs that gh command; a failure is reported, and the report is still saved."></div>
+ <ul class="say">
+  <li><b>Report:</b> always written to <code>reports/</code>: approved findings, held-back list, the plan with reasons, tool status, rejected scanner hits, and any errors.</li>
+  <li><b>GitHub:</b> needs both your approval of each finding <i>and</i> the repo in <code>POST_REPOS</code>. Today that list is empty, so nothing can be posted.</li>
+  <li><b>Line comments</b> go on lines that are in the diff; findings elsewhere go into the review's summary, because GitHub only accepts comments on diff lines.</li>
+ </ul>
+ <div class="code" data-k="pub" data-t="graph.py, lines 291 to 295 and 301 to 307"></div>
+</div></section>
+
+<section class="band chap" id="c10"><div class="wrap">
+ <span class="step">Wiring</span><span class="file">graph.py &middot; build_graph</span>
+ <h2>Wire the steps into one graph</h2>
+ <div class="tl" data-tools="langgraph~StateGraph, add_node, add_edge and add_conditional_edges build the flow; compile(checkpointer=...) makes it pausable.|typeddict~State lists every shared field; Annotated[list, operator.add] lets parallel reviewers add to raw without overwriting each other.|cache~build_graph() is built once per process, so the app's checkpointer survives page reruns."></div>
+ <p>Each step takes the shared state and returns only what it changed. The detail that makes parallel reviewers work: <code>raw</code>, <code>errors</code> and <code>rejected_hits</code> are declared with <code>operator.add</code>, so 33 reviewer jobs <i>append</i> their results instead of the last one winning.</p>
+ <div class="code" data-k="wire" data-t="graph.py, lines 359 to 372"></div>
+ <div class="ex"><span class="tag">Example</span><h3>A PR that can't be loaded</h3>
+  <p><code>after_load</code> sees <code>fatal</code> ("Could not load the code: gh pr view failed: …") and goes straight to <b>END</b>. No scanners or AI calls run, and the app shows the message instead of crashing. Before giving up, <code>_gh()</code> tried 3 times, unless GitHub said "not found", where retrying can't help.</p>
+ </div>
+</div></section>
+
+<section class="band chap" id="c11"><div class="wrap">
+ <span class="step">App</span><span class="file">app.py &middot; cli.py</span>
+ <h2>The web page: live progress, then the approval screen</h2>
+ <div class="tl" data-tools="streamlit~st.status shows live steps; st.radio and st.text_area are the approve and edit controls; st.session_state remembers the thread_id and phase across reruns.|langgraph~app.stream(stream_mode=&quot;updates&quot;) reports each step as it finishes; app.invoke(Command(resume=...)) continues after approval.|apptest~streamlit.testing AppTest clicked through the whole flow automatically to test it."></div>
+ <p>Streamlit reruns the whole script on every click. That's why the <code>thread_id</code> lives in <code>st.session_state</code> and the graph (with its checkpointer) is built once. Without both, clicking Save would start a new review instead of resuming the paused one.</p>
+ <div class="code" data-k="app" data-t="app.py, lines 55 to 58 and 114 to 119"></div>
+</div></section>
+
+<section class="band chap" id="c12"><div class="wrap">
+ <span class="step">Exam</span><span class="file">eval/run_eval.py &middot; samples/planted_bugs/answer_key.json</span>
+ <h2>The exam: did it find the planted bugs?</h2>
+ <div class="tl" data-tools="cli~run(..., approve_all=True) runs the real graph and approves everything, so the score measures the agent, not the human."></div>
+ <p>A finding counts as finding a planted bug if it's in the right file and within the bug's line range (give or take 1). Anything else that isn't a test suggestion counts as a false alarm.</p>
+ <div class="code" data-k="ev" data-t="run_eval.py, lines 26 to 34"></div>
+ <div class="ex"><span class="tag">Example</span><h3>Every version, one run each</h3>
+  <div class="fun" id="evbars"></div>
+  <p style="font-size:15px;margin-top:10px">Runs vary: the real run used for this page's examples found 6/10 (P1, P5, P6, P7, P9, P10) with the same settings as v5's 8/10, mostly because of the P4 drop described in step 5. Always missed: <b>P3</b> pagination (page 1 skips the first 20 items) and <b>P8</b> path traversal (<code>EXPORT_DIR / "../../etc/passwd"</code>). Both need reasoning about a value the code never shows. On ChipSight, the <code>NUM_RE</code> "$1,328M" gap was never found; the <code>**</code> hang in the calculator was found in some runs.</p>
+ </div>
+</div></section>
+
+<footer class="band"><div class="wrap">PR Review Agent, The Gen Academy Week 3 project. Code is copied from the project files; "trimmed" means lines were skipped, never changed. Examples come from real runs on the planted-bug sample and EshwarKrishna/TGA#1.</div></footer>
+
+<!-- Code blocks. Code lines, then "@@ note" for the lines above it; "@@! note" marks the key line. -->
+<script type="text/plain" id="src-cfg">
+DEFAULT_MODEL = "openai/gpt-4o-mini"
+@@ The model every agent uses unless told otherwise.
+MODELS = {
+    "bugs": os.getenv("MODEL_BUGS", DEFAULT_MODEL),
+    "security": os.getenv("MODEL_SECURITY", DEFAULT_MODEL),
+    "tests": os.getenv("MODEL_TESTS", DEFAULT_MODEL),
+    "critic": os.getenv("MODEL_CRITIC", DEFAULT_MODEL),
+}
+@@! One model setting per agent. Set MODEL_CRITIC and only the critic changes.
+CODE_SUFFIXES = {".py"}            # Python only for now
+@@ Only .py files are reviewed; everything else is listed as skipped.
+MAX_FILE_LINES = 600               # bigger files are reviewed only around the changed lines
+@@ Above this, a listing keeps 15 lines either side of each change.
+MAX_FILES = 12                     # per PR; the rest are listed as "not reviewed"
+@@ Caps cost and time on huge PRs.
+MIN_CONFIDENCE = int(os.getenv("MIN_CONFIDENCE", "4"))   # critic confidence (1-5) needed to keep a finding
+@@ The critic must be at least this sure, or the finding is dropped.
+MAX_PER_FILE = 6
+MAX_PER_PR = 15
+@@ A reviewer reads about 15 comments, not 100. The rest are held back and listed.
+</script>
+
+<script type="text/plain" id="src-diff">
+    for line in diff.splitlines():
+@@ Walk the diff one line at a time.
+        if line.startswith("+++ "):
+            target = line[4:].strip()
+            path = None if target == "/dev/null" else target.removeprefix("b/")
+@@ "+++ b/billing.py" names the file on the new side. /dev/null means the file was deleted.
+            if path:
+                changed.setdefault(path, [])
+@@ Start an empty list of changed lines for this file.
+        elif line.startswith("@@"):
+            m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)", line)
+            new_line = int(m.group(1)) if m else 0
+@@! A hunk header like "@@ -18,4 +18,4 @@": grab the number after "+", where the new side starts.
+        elif path is None or line.startswith(("diff --git", "index ", "--- ")):
+            continue
+@@ Skip header lines and lines of deleted files.
+        elif line.startswith("+"):
+            changed[path].append(new_line)
+            new_line += 1
+@@ An added line: record its number, then move on.
+        elif line.startswith("-") or line.startswith("\\"):
+            continue
+@@ A removed line doesn't exist on the new side, so the counter doesn't move.
+        else:
+            new_line += 1
+@@ An unchanged context line: not recorded, but the counter moves.
+</script>
+
+<script type="text/plain" id="src-units">
+        spans = []
+        for node in tree.body:
+@@ Look at every top-level statement: imports, constants, functions, classes.
+            start = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+@@ A function starts at its first decorator (@tool, @lru_cache...), not at "def".
+            if isinstance(node, ast.ClassDef) and node.end_lineno - start + 1 > max_lines:
+                spans.append((start, node.body[0].lineno - 1 if node.body else node.end_lineno))
+                for sub in node.body:
+                    s = min([sub.lineno] + [d.lineno for d in getattr(sub, "decorator_list", [])])
+                    spans.append((s, sub.end_lineno))
+@@ A big class is split into its methods, so each method gets its own review.
+            else:
+                spans.append((start, node.end_lineno))
+@@ Anything else is one span.
+        merged: list[list[int]] = []
+        for s, e in spans:
+            if merged and e - merged[-1][0] + 1 <= max_lines and not (e - s + 1 > max_lines):
+                merged[-1][1] = e
+            else:
+                merged.append([s, e])
+@@! Glue small neighbours together until a chunk would pass 30 lines, so three 5-line helpers become one call, not three.
+        changed = set(self.changed_lines)
+        return [(s, e) for s, e in merged if changed & set(range(s, e + 1))]
+@@ Keep only chunks that contain at least one changed line.
+</script>
+
+<script type="text/plain" id="src-secrets">
+def _only_changed(hits: list[ToolHit], files: list[ChangedFile]) -> list[ToolHit]:
+    changed = {f.path: set(f.changed_lines) for f in files}
+    return [h for h in hits if h.line in changed.get(h.path, set())]
+@@ Every tool's hits pass through this: a hit on a line the PR didn't touch is not this PR's problem.
+def run_secrets(files: list[ChangedFile]) -> ScanResult:
+    """Hard-coded credentials: a secret-looking name assigned a long string literal."""
+@@ A small check written for this project, because bandit missed the planted API key.
+    hits = []
+    for f in files:
+        for n, line in enumerate(f.content.splitlines(), 1):
+@@ Every line of every file, numbered from 1.
+            m = SECRET_VALUE.match(line)
+@@ Does the line look like NAME = "a string of 12+ characters without spaces"?
+            if m and SECRET_NAME.search(m.group(1)) and not m.group(2).startswith(("http", "$", "{")):
+@@! And is the name secret-like (api_key, token, password...) and the value not a URL or a template? Then flag it.
+                hits.append(ToolHit("secrets", f.path, n, "SECRET", f"possible hard-coded credential in {m.group(1)}", "high"))
+    return ScanResult("secrets", True, _only_changed(hits, files))
+@@ It reports the variable's name, never the value itself.
+</script>
+
+<script type="text/plain" id="src-plan">
+        for s, e in cf.units():
+            span = f"{s}-{e}"
+@@ One pass per function-sized chunk from step 1.
+            jobs.append({"role": "bugs", "path": f["path"], "span": [s, e], "why": f"lines {span}"})
+@@ Every chunk gets a bugs reviewer.
+            sec_hits = [h for h in state["hits"] if h["path"] == f["path"] and h["tool"] in ("bandit", "secrets")
+                        and s <= h["line"] <= e]
+@@ Which security-scanner hits fall inside this chunk?
+            risky = RISKY.findall("\n".join(lines[s - 1:e]))
+@@ Which risky calls (subprocess, pickle, eval, sql...) appear in the chunk's text?
+            if sec_hits or risky:
+                n_sec += 1
+@@! Only then is a security reviewer worth paying for.
+                why = (f"{len(sec_hits)} scanner hits; " if sec_hits else "") + \
+                      (f"uses {', '.join(sorted({r.lower() for r in risky})[:4])}" if risky else "")
+                jobs.append({"role": "security", "path": f["path"], "span": [s, e], "why": f"lines {span}: " + why.strip("; ")})
+@@ Write down why, e.g. "lines 1-23: 3 scanner hits; uses pickle, subprocess". The app shows this.
+</script>
+
+<script type="text/plain" id="src-fan">
+def fan_out(state: State):
+    if state.get("fatal"):
+        return END
+@@ Nothing loaded? Stop here.
+    return [Send("review", {"job": j, "files": state["files"], "hits": state["hits"]}) for j in state["plan"]] \
+        or "verify"
+@@! One Send per job: LangGraph runs a separate copy of the review step for each, in parallel. With no jobs, go straight to verify.
+</script>
+
+<script type="text/plain" id="src-review">
+        s, e = job["span"]
+        tools = ("ruff",) if role == "bugs" else ("bandit", "secrets")
+@@ Each reviewer sees only its own scanners' hints.
+        hits = [h for h in payload["hits"] if h["path"] == f["path"] and h["tool"] in tools and s <= h["line"] <= e]
+@@ And only hits inside its chunk.
+        cf = _file(f)
+        listing = cf.numbered(s, e)
+@@ The chunk with line numbers, changed lines marked "+".
+        if s > 1:
+            listing = f"(module imports and constants, for context)\n{cf.module_context()}\n      ...\n{listing}"
+@@! A chunk deep in the file also gets the imports and constants, so the reviewer knows what PAGE_SIZE or EXPORT_DIR are.
+        out = reviewers.review_file(role, f["path"], listing, hits)
+@@ One AI call: prompt + chunk in, FileReview form out.
+        return {"raw": [{"role": role, "path": f["path"], **fd.model_dump()} for fd in out.findings],
+                "rejected_hits": [f"{f['path']}: {r}" for r in out.rejected_tool_hits]}
+@@ Return findings and rejected hits; LangGraph adds them to the shared lists.
+</script>
+
+<script type="text/plain" id="src-form">
+class Finding(BaseModel):
+@@ The form a reviewer fills in for each problem.
+    line: int = Field(description="Line number where the problem is, taken from the numbered listing.")
+    quote: str = Field(description="The code on that line, copied exactly (without the line number or '+').")
+@@ Where, plus the exact code: what makes the evidence check possible.
+    severity: Severity
+@@ Exactly one of critical, high, medium, low. Anything else is rejected.
+    title: str = Field(description="Short name of the problem, under 12 words.")
+    trigger: str = Field(description="A concrete input or situation that makes it go wrong, and what happens.")
+@@! The trigger is the heart of a finding: "Calling average_invoice([]) raises ZeroDivisionError". No trigger, no finding.
+    suggestion: str = Field(description="How to fix it. For missing tests: the pytest function to add.")
+    tool_rule: str = Field("", description="The scanner rule id this confirms (e.g. B307), or empty.")
+@@ The descriptions are sent to the model as instructions.
+def _invoke(role: str, schema, prompt: str):
+    """Structured call with one retry. Small models sometimes return malformed fields, or answer in
+    plain text instead of calling the output function (result None); both get one corrective retry."""
+    llm = config.get_llm(role).with_structured_output(schema, method="function_calling")
+@@ The role's model, told to answer by calling a function shaped like the form.
+    try:
+        out = llm.invoke(prompt)
+        problem = None if out is not None else "You answered in plain text instead of calling the output function."
+@@ First try. None means the model replied in prose instead of filling in the form.
+    except ValidationError as e:
+        out, problem = None, f"Your previous answer was invalid: {str(e)[:400]}"
+@@ Or it filled the form in wrong, e.g. a finding without a severity.
+    if out is not None:
+        return out
+    out = llm.invoke(prompt + f"\n\n{problem}\nCall the output function and return every required field "
+                              "for every item (an empty list is fine).")
+@@! One retry that says exactly what went wrong.
+    if out is None:
+        raise RuntimeError(f"{role}: no structured answer after a retry")
+    return out
+@@ Still nothing: raise, and the review step logs it as an error instead of losing it silently.
+</script>
+
+<script type="text/plain" id="src-evid">
+    if hit(line):
+        return result(line, "")
+@@ The quote is on the cited line: pass.
+    for d in range(1, window + 1):
+        for n in (line - d, line + d):
+            if hit(n):
+                return result(n, f"line corrected from {line}")
+@@! Off by up to 3 lines (models often count wrong): pass, with the line number fixed.
+    found = [n for n in range(1, len(lines) + 1) if hit(n)]
+@@ Otherwise search the whole file.
+    if len(found) == 1:
+        return result(found[0], f"line corrected from {line}")
+@@ Exactly one match anywhere: that must be it.
+    if found:
+        return Checked(False, line, f"quote matches {len(found)} lines, none near the cited one", False)
+@@ Several matches far away: ambiguous, so rejected.
+    return Checked(False, line, "quoted code not found in the file", False)
+@@ The code doesn't exist: the reviewer made it up, so the finding goes.
+</script>
+
+<script type="text/plain" id="src-critic">
+        for i, fd in enumerate(fds):
+            v = verdicts.get(i)
+@@ The critic returns one verdict per finding, matched by its number.
+            if v is None:
+                keep.append({**fd, "critic": "no verdict"})
+@@ No verdict for this one: keep it, but say so.
+            elif v.keep and v.confidence >= config.MIN_CONFIDENCE and not _vague(fd):
+                keep.append({**fd, "severity": v.severity, "critic": v.reason, "confidence": v.confidence})
+@@! Kept only if the critic says keep AND is at least 4/5 sure AND the trigger isn't vague. The critic may also change the severity.
+            elif v.keep:
+                why = "vague trigger" if _vague(fd) else f"confidence {v.confidence} < {config.MIN_CONFIDENCE}"
+                drop.append({**fd, "dropped_by": "critic", "why": f"{why}: {v.reason}"})
+@@ The critic said keep, but code overrules it. The reason is saved for the "How it worked" tab.
+            else:
+                drop.append({**fd, "dropped_by": "critic", "why": v.reason})
+@@ The critic said drop.
+</script>
+
+<script type="text/plain" id="src-vague">
+VAGUE = re.compile(r"\b(may|might|could|potential(ly)?|possibl[ey]|unexpected behaviou?r|issues?)\b", re.I)
+@@ Hedging words that showed up in almost every noisy finding.
+def _vague(fd: dict) -> bool:
+    """Hedged trigger with nothing concrete in it (no quoted value, number or exception name)."""
+    t = fd.get("trigger", "")
+    concrete = re.search(r"['\"`].+?['\"`]|\d|[A-Z][a-z]+Error|\bNone\b|\[\]|empty", t)
+@@ Concrete means: a quoted value, a digit, an exception name like KeyError, None, [] or "empty".
+    return bool(VAGUE.search(t)) and not concrete
+@@! Vague = hedging and nothing concrete. "may cause unexpected behavior" goes; "average_invoice([]) raises ZeroDivisionError" stays.
+</script>
+
+<script type="text/plain" id="src-rank">
+    ordered = sorted(state["findings"], key=lambda f: (ORDER[f["severity"]], bool(f.get("from_tool"))))
+@@ Most severe first; at equal severity, reviewer findings before scanner-only ones, because they explain the trigger.
+    for fd in ordered:
+        dup = next((m for m in merged if _same_issue(m, fd)), None)
+        if dup:
+            dup["roles"] = sorted(set(dup["roles"]) | {fd["role"]})
+@@! A duplicate isn't added; its reviewer is added to the kept one, e.g. "bugs, security".
+            if fd.get("tool_rule") and not dup.get("tool_rule"):
+                dup["tool_rule"] = fd["tool_rule"]
+            continue
+@@ Keep the scanner rule id, so the app can show "confirms B602".
+        merged.append({**fd, "roles": [fd["role"]]})
+    merged.sort(key=lambda f: (ORDER[f["severity"]], -f.get("confidence", 4), f["path"], f["line"]))
+@@ Final order: severity, then how sure the critic was.
+    shown, held, per_file = [], [], {}
+    for fd in merged:   # a reviewer reads ~15 comments, not 100: keep the most important, list the rest
+        per_file[fd["path"]] = per_file.get(fd["path"], 0) + 1
+        (shown if per_file[fd["path"]] <= config.MAX_PER_FILE and len(shown) < config.MAX_PER_PR else held).append(fd)
+@@ The limits: at most 6 per file and 15 overall are shown. The rest are held back.
+</script>
+
+<script type="text/plain" id="src-human">
+def human(state: State) -> State:
+    """Pause for approval. Resume with {"F1": {"action": "approve"|"reject", "comment": "..."}, ...}."""
+    decisions = interrupt({"title": state["title"], "findings": state["findings"]})
+@@! The run stops here and hands the findings out. When a resume arrives, interrupt() returns your decisions and the step carries on.
+    return {"decisions": decisions or {}}
+@@ Save the decisions in the state for publish.
+</script>
+
+<script type="text/plain" id="src-pub">
+    if approved and src["kind"] == "pr":
+@@ Something approved, and the source is a real PR (a folder can't be posted to).
+        if src["repo"] not in config.POST_REPOS:
+            posted = f"not posted: {src['repo']} is not in POST_REPOS"
+@@! The second key: even approved findings are never posted to a repo you didn't allow-list.
+        else:
+            posted = post_review(src["repo"], int(src["number"]), approved)
+    inline = [{"path": fd["path"], "line": fd["line"], "side": "RIGHT", "body": _comment(fd, c)}
+              for fd, c in approved if fd.get("in_diff")]
+@@ Findings on diff lines become line comments on the new side of the diff.
+    other = [f"- `{fd['path']}:{fd['line']}` {_comment(fd, c)}" for fd, c in approved if not fd.get("in_diff")]
+@@ The rest go into the summary as a bullet list.
+    body = "Automated review (approved by a human before posting)." + ("\n\n" + "\n".join(other) if other else "")
+    payload = json.dumps({"event": "COMMENT", "body": body, "comments": inline})
+@@ "COMMENT", never "APPROVE" or "REQUEST_CHANGES": the agent comments, it doesn't decide the merge.
+    r = subprocess.run(["gh", "api", f"repos/{repo}/pulls/{number}/reviews", "--method", "POST", "--input", "-"],
+                       input=payload, capture_output=True, text=True)
+@@ The only write action in the whole project.
+</script>
+
+<script type="text/plain" id="src-wire">
+    g = StateGraph(State)
+@@ A graph whose steps share the State described above.
+    for name, fn in [("load", load), ("scan", scan), ("plan", plan), ("review", review), ("verify", verify),
+                     ("rank", rank), ("human", human), ("publish", publish)]:
+        g.add_node(name, fn)
+@@ Register the eight steps by name.
+    g.add_edge(START, "load")
+    g.add_conditional_edges("load", after_load, ["scan", END])
+@@ After load: scan, or END if the code couldn't be loaded.
+    g.add_edge("scan", "plan")
+    g.add_conditional_edges("plan", fan_out, ["review", "verify", END])
+@@ After plan: many parallel reviews, or straight to verify.
+    g.add_edge("review", "verify")
+@@ verify waits until every review job has finished.
+    g.add_edge("verify", "rank")
+    g.add_edge("rank", "human")
+    g.add_edge("human", "publish")
+    g.add_edge("publish", END)
+@@ Then a straight line: rank, wait for you, publish.
+    return g.compile(checkpointer=InMemorySaver())
+@@! The checkpointer is what makes pausing possible: it saves the run at interrupt() so it can resume later.
+</script>
+
+<script type="text/plain" id="src-app">
+            for update in app.stream({"source": source()}, cfg, stream_mode="updates"):
+@@! Run the graph and get each step's result as soon as it finishes. cfg carries the thread_id.
+                for node, val in update.items():
+                    if node == "__interrupt__":
+                        continue
+@@ The pause itself arrives as an update; nothing to show for it.
+                    decisions[fd["id"]] = {"action": action, **({"comment": text} if text.strip() else {})}
+@@ Each finding's radio button and comment box become one decision.
+            n = sum(d["action"] == "approve" for d in decisions.values())
+            if st.button(f"Save report with {n} approved findings" + (" and post to GitHub" if
+                         values.get("source", {}).get("repo") in config.POST_REPOS else ""), type="primary"):
+@@ The button says exactly what will happen, including whether anything goes to GitHub.
+                with st.spinner("Saving…"):
+                    ss.result = app.invoke(Command(resume=decisions), cfg)
+@@! Same thread_id, so this resumes the paused run at interrupt() instead of starting a new one.
+</script>
+
+<script type="text/plain" id="src-ev">
+def match(findings: list[dict], key: list[dict]) -> tuple[dict, list[dict]]:
+    found, extra = {}, []
+    for fd in findings:
+        hit = next((k for k in key if fd["path"].endswith(k["file"]) and k["lines"][0] - 1 <= fd["line"] <= k["lines"][1] + 1), None)
+@@! A finding matches a planted bug if it's in that file and inside the bug's line range, give or take 1.
+        if hit:
+            found.setdefault(hit["id"], fd)
+@@ Several findings on one bug count once.
+        else:
+            extra.append(fd)
+@@ Everything else is extra: a test suggestion or a false alarm.
+    return found, extra
+</script>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=i=>document.getElementById(i);
+
+// ---------- real run data (planted sample) ----------
+const RUN={"plan": [{"role": "bugs", "path": "billing.py", "why": "lines 1-26"}, {"role": "security", "path": "billing.py", "why": "lines 1-26: uses compile, sql"}, {"role": "bugs", "path": "billing.py", "why": "lines 29-44"}, {"role": "security", "path": "billing.py", "why": "lines 29-44: 1 scanner hits; uses exec, sql"}, {"role": "bugs", "path": "exports.py", "why": "lines 1-23"}, {"role": "security", "path": "exports.py", "why": "lines 1-23: 5 scanner hits; uses pickle, shell=true, subprocess"}, {"role": "bugs", "path": "exports.py", "why": "lines 26-36"}, {"role": "security", "path": "exports.py", "why": "lines 26-36: uses requests."}, {"role": "tests", "path": "*", "why": "2 changed code files"}], "raw": [{"role": "bugs", "path": "billing.py", "line": 24, "title": "Mutable default argument used"}, {"role": "bugs", "path": "billing.py", "line": 34, "title": "Catching broad exceptions can hide errors"}, {"role": "security", "path": "billing.py", "line": 32, "title": "SQL injection vulnerability"}, {"role": "bugs", "path": "exports.py", "line": 19, "title": "Untrusted input to pickle.loads"}, {"role": "bugs", "path": "exports.py", "line": 23, "title": "Shell injection risk with subprocess.run"}, {"role": "security", "path": "exports.py", "line": 9, "title": "Hard-coded credential"}, {"role": "security", "path": "exports.py", "line": 23, "title": "subprocess call with shell=True"}, {"role": "security", "path": "exports.py", "line": 19, "title": "Unsafe deserialization of untrusted data"}, {"role": "bugs", "path": "exports.py", "line": 28, "title": "Potentially incorrect customer_id format"}, {"role": "bugs", "path": "exports.py", "line": 31, "title": "Assuming API response is always valid JSON"}, {"role": "security", "path": "exports.py", "line": 28, "title": "Hard-coded API key exposure"}, {"role": "security", "path": "exports.py", "line": 30, "title": "Potential unhandled HTTP errors"}, {"role": "tests", "path": "billing.py", "line": 9, "title": "Incorrect parsing of amounts"}, {"role": "tests", "path": "billing.py", "line": 29, "title": "Incorrect total calculation"}, {"role": "tests", "path": "billing.py", "line": 40, "title": "Discount application edge cases"}], "dropped": [{"path": "billing.py", "line": 24, "title": "Mutable default argument used", "dropped_by": "critic", "why": "vague trigger: Mutable default argument used, which can lead to unexpected behavior when the function is called multiple times."}, {"path": "exports.py", "line": 23, "title": "Shell injection risk with subprocess.run", "dropped_by": "critic", "why": "vague trigger: If filename contains special characters, it could lead to command injection."}], "toolf": 2, "findings": [{"id": "F1", "severity": "critical", "title": "SQL injection vulnerability", "roles": ["security"], "path": "billing.py", "line": 32}, {"id": "F2", "severity": "high", "title": "Catching broad exceptions can hide errors", "roles": ["bugs"], "path": "billing.py", "line": 34}, {"id": "F3", "severity": "high", "title": "Hard-coded credential", "roles": ["security"], "path": "exports.py", "line": 9}, {"id": "F4", "severity": "high", "title": "Untrusted input to pickle.loads", "roles": ["bugs"], "path": "exports.py", "line": 19}, {"id": "F5", "severity": "high", "title": "subprocess call with shell=True", "roles": ["security"], "path": "exports.py", "line": 23}, {"id": "F6", "severity": "high", "title": "Hard-coded API key exposure", "roles": ["security"], "path": "exports.py", "line": 28}, {"id": "F7", "severity": "high", "title": "Potentially incorrect customer_id format", "roles": ["bugs"], "path": "exports.py", "line": 29}, {"id": "F8", "severity": "medium", "title": "Incorrect parsing of amounts", "roles": ["tests"], "path": "billing.py", "line": 9}, {"id": "F9", "severity": "medium", "title": "Incorrect total calculation", "roles": ["tests"], "path": "billing.py", "line": 29}, {"id": "F10", "severity": "medium", "title": "Discount application edge cases", "roles": ["tests"], "path": "billing.py", "line": 40}, {"id": "F11", "severity": "medium", "title": "Unsafe deserialization of untrusted data", "roles": ["security"], "path": "exports.py", "line": 19}], "held_back": [{"severity": "medium", "title": "Potential unhandled HTTP errors", "path": "exports.py", "line": 30}, {"severity": "medium", "title": "Assuming API response is always valid JSON", "path": "exports.py", "line": 31}], "errors": [], "found": 6, "found_ids": ["P1", "P5", "P6", "P7", "P9", "P10"], "hits": 10, "example": {"role": "bugs", "path": "exports.py", "line": 19, "quote": "return pickle.loads(uploaded)", "severity": "high", "title": "Untrusted input to pickle.loads", "trigger": "Passing untrusted bytes to load_batch, leading to arbitrary code execution.", "suggestion": "Use a safer serialization format like json instead of pickle.", "tool_rule": ""}};
+
+// ---------- pipeline picture ----------
+const STEPS=[
+ ["load","Load","PR diff and files, cut into chunks","code","c2",
+  "gh fetches the diff and each file; sources.py records changed lines and cuts files into function-sized chunks.",
+  "Planted sample: 3 files. billing.py becomes 2 chunks, (1, 26) and (29, 44). On your ChipSight PR, 10 Python files are kept and 37 are skipped (data, HTML, images)."],
+ ["scan","Scan","ruff, bandit, secrets check","tool","c3",
+  "Three static tools read the files. No AI, no guessing, about a second.",
+  "10 hits: B006 mutable default (line 24), B608 SQL string (32), BLE001 blind except (34), B301 pickle (19), B602 shell=True (23), SECRET API key (9), plus low-level import and assert hints."],
+ ["plan","Plan","who reviews which chunk, and why","code","c4",
+  "The orchestrator: bugs on every chunk, security only where it's risky, tests once.",
+  ""],
+ ["review","Review","3 specialists in parallel","ai","c5",
+  "One gpt-4o-mini call per job, all at once via LangGraph Send. Each fills in a form of findings.",
+  ""],
+ ["verify","Verify","evidence check + critic","ai","c6",
+  "Code checks that each quoted line exists; the AI critic re-judges each finding; code drops vague and low-confidence ones.",
+  ""],
+ ["rank","Rank","merge duplicates, top 15","code","c7",
+  "Duplicates merge (pickle from bugs and security becomes one); sorted by severity; max 6 per file.",
+  ""],
+ ["human","Approve","you decide each finding","human","c8",
+  "interrupt() pauses the run. You approve, edit or reject in the app.",
+  "Automated app test: 8 findings shown, 1 rejected, 7 saved."],
+ ["publish","Publish","report always, GitHub maybe","code","c9",
+  "Saves the Markdown report. Posts to GitHub only if you approved and the repo is allow-listed.",
+  "POST_REPOS is empty today, so: \"not posted (report only)\"."]
+];
+const WHO={code:["code","who-code"],tool:["scanner","who-tool"],ai:["AI","who-ai"],human:["you","who-human"]};
+function stepExample(id){
+ if(id==="plan"&&RUN.plan){const by={};RUN.plan.forEach(j=>by[j.role]=(by[j.role]||0)+1);
+  return `${RUN.plan.length} jobs: ${Object.entries(by).map(([r,n])=>`${n} ${r}`).join(", ")}. For example: ${RUN.plan.filter(j=>j.role==="security").slice(0,2).map(j=>`security on ${j.path} (${j.why})`).join("; ")}.`}
+ if(id==="review"&&RUN.raw)return `${RUN.raw.length} findings came back from the reviewers${RUN.errors&&RUN.errors.length?`, and ${RUN.errors.length} job(s) failed and were logged`:""}.`;
+ if(id==="verify"&&RUN.dropped){const ev=RUN.dropped.filter(d=>d.dropped_by==="evidence").length,cr=RUN.dropped.length-ev;
+  return `${ev} dropped by the evidence check, ${cr} by the critic and filters; ${RUN.toolf} scanner hits added as findings.`}
+ if(id==="rank"&&RUN.findings)return `${RUN.findings.length} findings to approve, ${(RUN.held_back||[]).length} held back over the limits. Top one: ${RUN.findings[0].id} [${RUN.findings[0].severity}] ${RUN.findings[0].title} (${RUN.findings[0].roles.join(", ")}).`;
+ return "";
+}
+$("pipe").innerHTML=STEPS.map(([id,n,s,w],i)=>`<button class="st" type="button" data-i="${i}" aria-pressed="false"><b>${i+1} ${esc(n)}</b><span>${esc(s)}</span><i class="${WHO[w][1]}">${WHO[w][0]}</i>${id==="review"?'<span class="par"><em>bugs</em><em>security</em><em>tests</em></span>':""}</button>`).join("");
+function pick(i){
+ document.querySelectorAll(".st").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===i)));
+ const [id,n,,w,c,what,ex]=STEPS[i];
+ $("pdet").innerHTML=`<div><h3>${i+1}. ${esc(n)} <i class="${WHO[w][1]}" style="font-style:normal;font-size:12.5px;border-radius:99px;padding:1px 8px">${WHO[w][0]}</i></h3><p>${esc(what)}</p><a class="go" href="#${c}">Read the code &rarr;</a></div><div><h3>In the real run</h3><p>${esc(ex||stepExample(id))}</p></div>`;
+}
+document.querySelectorAll(".st").forEach(b=>b.addEventListener("click",()=>pick(+b.dataset.i)));
+pick(0);
+
+// funnel
+if(RUN.raw){
+ const ev=RUN.dropped.filter(d=>d.dropped_by==="evidence").length,cr=RUN.dropped.length-ev;
+ const rows=[["Reviewer findings",RUN.raw.length,"var(--violet)"],["After evidence check",RUN.raw.length-ev,"var(--blue)"],["After critic and filters",RUN.raw.length-ev-cr,"var(--blue)"],["+ scanner-confirmed",RUN.raw.length-ev-cr+RUN.toolf,"var(--green)"],["After merging duplicates",RUN.findings.length+(RUN.held_back||[]).length,"var(--green)"],["Shown for approval",RUN.findings.length,"var(--gold)"]];
+ const mx=Math.max(...rows.map(r=>r[1]));
+ $("fun").innerHTML=rows.map(([n,v,c])=>`<div class="r"><div>${esc(n)}</div><div><div class="bar" style="width:${v/mx*100}%;background:${c}">${v}</div></div></div>`).join("");
+ $("fun-note").textContent=`Planted sample, gpt-4o-mini, one run. ${RUN.found} of the 10 planted bugs are among the ${RUN.findings.length} shown.`;
+}
+
+// raw finding example
+if(RUN.example){$("ex-raw").textContent=JSON.stringify(RUN.example,null,2)}
+
+// dropped table
+if(RUN.dropped){$("drop-t").querySelector("tbody").innerHTML=RUN.dropped.slice(0,8).map(d=>`<tr><td><code>${esc(d.path)}:${esc(d.line)}</code> ${esc(d.title)}</td><td>${esc(d.dropped_by)}</td><td>${esc(String(d.why).slice(0,180))}</td></tr>`).join("")||`<tr><td colspan="3">Nothing was dropped in this run.</td></tr>`}
+
+// eval bars
+const EV=[["v1 whole files",3,0],["v2 chunks + scanner findings",8,2],["v3 strict critic + limits",6,1],["v3b critic gpt-4.1-mini",7,0],["v4 all gpt-4.1-mini",7,0],["v5 retry on plain text (final)",8,2]];
+$("evbars").innerHTML=EV.map(([n,f,fa])=>`<div class="r"><div>${esc(n)}<br><span class="dim" style="font-size:13px">${fa} false alarm${fa===1?"":"s"}</span></div><div><div class="bar" style="width:${f*10}%;background:${f>=8?"var(--green)":"var(--blue)"}">${f}/10 found</div></div></div>`).join("");
+
+// ---------- tools ----------
+const TOOLS={
+ uv:["uv + Python 3.12","Runs everything","uv run streamlit run app.py","Installs the packages and runs the app, the CLI and the eval.","Fast, and uv.lock pins every version, so the project installs the same anywhere.",["c1"]],
+ dotenv:["python-dotenv","Library","from dotenv import load_dotenv","Loads the OpenRouter key at start-up.","Keys stay out of the code and out of Git, and code reads them by name without printing them.",["c1"]],
+ openrouter:["OpenRouter","Service","OPENROUTER_BASE_URL = \"https://openrouter.ai/api/v1\"","Every model call: reviewers, tests, critic.","One key for gpt-4o-mini and gpt-4.1-mini, so the eval could compare models by changing a name.",["c1"]],
+ lcopenai:["langchain-openai","Library","from langchain_openai import ChatOpenAI","The chat client, and with_structured_output() for the forms.","OpenRouter speaks OpenAI's API, so the standard client works, and structured output comes built in.",["c1","c5"]],
+ mini:["gpt-4o-mini","AI model","DEFAULT_MODEL = \"openai/gpt-4o-mini\"","The three reviewers and the critic.","You chose it: cheap. Its weak spots (skimming, noise, prose instead of forms) are handled in code: chunks, filters, retry.",["c5","c6"]],
+ pydantic:["Pydantic","Library","from pydantic import BaseModel, Field, ValidationError","The forms: Finding, FileReview, TestReview, Verdict.","The model must fill in every field; a wrong severity or missing trigger raises ValidationError, which triggers the retry.",["c5"]],
+ langgraph:["LangGraph","Library","from langgraph.types import Send, interrupt","The 8-step flow, parallel reviewers (Send), the pause (interrupt), and the saved run (InMemorySaver).","The handout's track. Parallel fan-out and pause-and-resume for a human are exactly what it's built for.",["c4","c8","c10","c11"]],
+ typeddict:["TypedDict + Annotated","Built into Python","from typing import Annotated, Any, TypedDict","Describes the shared State.","Annotated[list, operator.add] tells LangGraph to add up parallel results instead of overwriting.",["c10"]],
+ gh:["GitHub CLI (gh)","Tool + service","subprocess.run([\"gh\", *args], ...)","Reads the PR diff and files; posts the approved review.","Already logged in on your Mac, so no token in the code. One CLI for reads and the one write.",["c2","c9"]],
+ subprocess:["subprocess","Built into Python","import subprocess","Runs gh, ruff and bandit as separate programs.","Each tool is a command-line program; a timeout and the exit code tell success from failure.",["c2","c3","c9"]],
+ ruff:["ruff","Library (linter)","\"--select\", RUFF_RULES","Finds undefined names, the mutable default, blind except and other bug patterns.","Very fast and exact. Its hits are hints for the bugs reviewer, and some rules (B006, F821) become findings on their own.",["c3"]],
+ bandit:["bandit","Library (security scanner)","[sys.executable, \"-m\", \"bandit\", \"-q\", \"-f\", \"json\", \"-r\", \".\"]","Finds pickle, shell=True, SQL from strings, eval.","Catches the classic security bugs every time; the security reviewer confirms or rejects each hit.",["c3"]],
+ secrets:["Secrets check","Written for this project","def run_secrets(files: list[ChangedFile]) -> ScanResult:","Flags secret-looking names assigned long strings.","bandit missed the planted API key. Twelve lines of regex caught it.",["c3"]],
+ tempfile:["tempfile","Built into Python","with tempfile.TemporaryDirectory() as tmp:","A throwaway folder where the files are written for ruff and bandit.","The tools read files from disk; the folder deletes itself, so nothing is left behind.",["c3"]],
+ ast:["ast","Built into Python","import ast","Finds where functions start and end (chunks), and lists changed functions for the tests reviewer.","Exact boundaries from Python's own parser, not guesses from indentation.",["c2","c5"]],
+ re:["re (regular expressions)","Built into Python","import re","Diff headers, risky calls, secrets, vague words, title overlap.","Exact, repeatable rules that cost nothing and never hallucinate.",["c2","c4","c6","c7"]],
+ dataclasses:["dataclasses","Built into Python","from dataclasses import dataclass, field","ChangedFile, ReviewTarget, ToolHit, ScanResult, Checked.","Small typed records with no boilerplate.",["c2"]],
+ evidence:["Evidence check","Written for this project","def check(f: ChangedFile, line: int, quote: str, window: int = 3) -> Checked:","Confirms the quoted code exists near the cited line.","A free, exact guard against invented findings, the same idea as ChipSight's number check.",["c6"]],
+ threads:["ThreadPoolExecutor","Built into Python","from concurrent.futures import ThreadPoolExecutor","Runs the critic on several files at once.","Critic calls mostly wait on the network; threads cut the wait.",["c6"]],
+ cache:["functools.lru_cache","Built into Python","from functools import lru_cache","build_graph() and each role's client are built once.","The app's checkpointer must survive Streamlit's reruns, or the paused run would be lost.",["c10"]],
+ streamlit:["Streamlit","Library","import streamlit as st","The web page: progress, approval screen, report, How it worked.","A working approval UI in about 150 lines of Python.",["c11"]],
+ apptest:["Streamlit AppTest","Library (testing)","from streamlit.testing.v1 import AppTest","Clicked through the app automatically: run, reject one, save.","Proves the pause-and-resume works through Streamlit's reruns, without opening a browser.",["c11"]],
+ cli:["cli.run()","Written for this project","def run(source: dict, approve_all: bool = False, quiet: bool = False) -> dict:","Runs the same graph from a terminal, or for the eval with everything approved.","One function drives both the terminal tool and the exam, so the exam tests the real agent.",["c12"]]
+};
+$("tbx").innerHTML=Object.entries(TOOLS).map(([id,[n,k,imp,use,why,st]])=>`<div class="tc" id="t-${id}"><h3>${esc(n)}</h3><p class="k">${esc(k)}</p><code class="imp">${esc(imp)}</code><p><span class="use">Used for:</span> ${esc(use)}</p><p><span class="why">Why:</span> ${esc(why)}</p><div class="in">${st.map(x=>`<a href="#${x}">${esc(document.querySelector("#"+x+" .step").textContent)}</a>`).join("")}</div></div>`).join("");
+document.querySelectorAll(".tl").forEach(el=>{
+ const rows=el.dataset.tools.split("|").map(x=>x.split("~"));
+ el.innerHTML=`<div class="th">Tools used in this step</div>`+rows.map(([id,here])=>`<div class="tr"><a href="#t-${id}">${esc(TOOLS[id][0])}</a><div>${esc(here)}</div></div>`).join("");
+});
+
+// ---------- line-by-line code ----------
+function parse(txt){
+ const out=[];let code=[];
+ for(const line of txt.replace(/^\n+|\s+$/g,"").split("\n")){
+  if(line.startsWith("@@")){const hl=line.startsWith("@@!");out.push({code:code.join("\n"),note:line.slice(hl?3:2).trim(),hl});code=[]}
+  else code.push(line)}
+ return out;
+}
+document.querySelectorAll(".code[data-k]").forEach(box=>{
+ const groups=parse($("src-"+box.dataset.k).textContent);
+ box.innerHTML=`<div class="bar"><span>${esc(box.dataset.t)}</span><button type="button">Copy code</button></div><div class="head"><div>Code</div><div>What it does</div></div>`+
+  groups.map(g=>`<div class="ln${g.hl?" hl":""}"><pre>${esc(g.code)}</pre><div>${esc(g.note)}</div></div>`).join("");
+ const b=box.querySelector("button");
+ b.addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(groups.map(g=>g.code).join("\n"));b.textContent="Copied"}catch(e){b.textContent="Copy failed"}
+  setTimeout(()=>b.textContent="Copy code",1500)});
+});
+
+// ---------- router playground (same RISKY as graph.py) ----------
+const RISKY=/\b(eval|exec|compile|subprocess|os\.system|Popen|shell=True|pickle|yaml\.load|marshal|open\(|requests\.|urllib|httpx|sql|execute\(|cursor|unsafe_allow_html|environ|getenv|tempfile|input\(|render_template|markdown\()/gi;
+function drawRouter(){
+ const txt=$("rt-in").value,hits=+$("rt-hit").value;
+ const risky=[...new Set([...txt.matchAll(RISKY)].map(m=>m[1].toLowerCase()))].sort().slice(0,4);
+ let h=`<span class="ok">bugs reviewer</span> every changed chunk<br>`;
+ if(hits||risky.length){const why=(hits?`${hits} scanner hits; `:"")+(risky.length?`uses ${risky.join(", ")}`:"");
+  h+=`<span class="ok">security reviewer</span> ${esc(why.replace(/; $/,""))}`}
+ else h+=`<span class="warn">no security reviewer</span> no risky calls and no scanner hits`;
+ $("rt-out").innerHTML=h;
+}
+$("rt-in").addEventListener("input",drawRouter);$("rt-hit").addEventListener("change",drawRouter);drawRouter();
+
+// ---------- evidence playground (same rules as evidence.py) ----------
+const BILLING=`"""Invoice totals and pagination for the billing dashboard."""
+import re
+import sqlite3
+
+PAGE_SIZE = 20
+AMOUNT_RE = re.compile(r"\\$(\\d+(?:,\\d{3})*(?:\\.\\d{2})?)")
+
+
+def parse_amounts(text: str) -> list[float]:
+    """Pull every dollar amount out of an invoice note, e.g. '$1,200.50 and $35'."""
+    return [float(m.replace(",", "")) for m in AMOUNT_RE.findall(text)]
+
+
+def average_invoice(amounts: list[float]) -> float:
+    return sum(amounts) / len(amounts)
+
+
+def page(items: list, page_number: int) -> list:
+    """Return one page of results; page_number starts at 1."""
+    start = page_number * PAGE_SIZE
+    return items[start:start + PAGE_SIZE]
+
+
+def add_line_item(item: dict, items: list = []) -> list:
+    items.append(item)
+    return items
+
+
+def invoice_total(db_path: str, customer: str) -> float:
+    conn = sqlite3.connect(db_path)
+    try:
+        rows = conn.execute(f"SELECT amount FROM invoices WHERE customer = '{customer}'").fetchall()
+        return sum(r[0] for r in rows)
+    except Exception:
+        return 0.0
+    finally:
+        conn.close()
+
+
+def apply_discount(total: float, percent: float) -> float:
+    """Apply a percentage discount, never below zero."""
+    if not 0 <= percent <= 100:
+        raise ValueError("percent must be between 0 and 100")
+    return round(total * (1 - percent / 100), 2)`.split("\n");
+const norm=s=>s.split(/\s+/).filter(Boolean).join(" ");
+function check(line,quote,win=3){
+ const q=norm(quote.trim().replace(/^\++/,"").trim());
+ if(q.length<4)return[false,line,"quote too short to verify"];
+ const hit=n=>n>=1&&n<=BILLING.length&&norm(BILLING[n-1]).includes(q);
+ if(hit(line))return[true,line,""];
+ for(let d=1;d<=win;d++)for(const n of[line-d,line+d])if(hit(n))return[true,n,`line corrected from ${line}`];
+ const found=BILLING.map((_,i)=>i+1).filter(hit);
+ if(found.length===1)return[true,found[0],`line corrected from ${line}`];
+ if(found.length)return[false,line,`quote matches ${found.length} lines, none near the cited one`];
+ return[false,line,"quoted code not found in the file"];
+}
+function drawEv(){
+ const line=parseInt($("ev-line").value,10)||0,[ok,n,note]=check(line,$("ev-q").value);
+ let h=ok?`<span class="pill ok">pass</span> ${note?`<span class="warn">${esc(note)}</span> → line ${n}`:`line ${n}`}`:`<span class="pill bad">dropped</span> ${esc(note)}`;
+ if(ok)h+=`<br><span class="dim">${String(n).padStart(5)}  </span><span class="ok">${esc(BILLING[n-1])}</span>`;
+ $("ev-out").innerHTML=h;
+}
+$("ev-line").addEventListener("input",drawEv);$("ev-q").addEventListener("input",drawEv);drawEv();
+
+// ---------- vague playground (same rules as graph.py) ----------
+const VAGUE=/\b(may|might|could|potential(ly)?|possibl[ey]|unexpected behaviou?r|issues?)\b/i;
+const CONC=/['"`].+?['"`]|\d|[A-Z][a-z]+Error|\bNone\b|\[\]|empty/;
+function drawVg(){
+ const t=$("vg-in").value,v=VAGUE.exec(t),c=CONC.exec(t);
+ $("vg-out").innerHTML=(v&&!c)?`<span class="pill bad">dropped: vague trigger</span> <span class="dim">hedge "${esc(v[0])}", nothing concrete</span>`:
+  `<span class="pill ok">kept</span> <span class="dim">${v?`hedge "${esc(v[0])}" but concrete "${esc(c[0])}"`:"no hedging words"}</span>`;
+}
+$("vg-in").addEventListener("input",drawVg);drawVg();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

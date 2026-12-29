@@ -2,3 +2,7 @@
 
 # Secrets (API keys)
 /Week 2 Project/.env
+
+# Course handout (not mine to publish)
+/Week 2 Project/Week 2 Project Handout*.docx
+/Week 3 Project/Week 3 Project Handout*.docx

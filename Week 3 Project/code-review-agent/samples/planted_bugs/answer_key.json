@@ -1,0 +1,17 @@
+{
+  "sample": "planted_bugs/invoices",
+  "note": "Planted on purpose. Lines are 1-based; a finding matches if it is in the same file within the given line range.",
+  "bugs": [
+    {"id": "P1", "file": "billing.py", "lines": [6, 11], "kind": "bugs", "what": "AMOUNT_RE misses '$1.5M', '$2.5' (one decimal) and negatives, so totals are silently wrong"},
+    {"id": "P2", "file": "billing.py", "lines": [14, 15], "kind": "bugs", "what": "average_invoice([]) raises ZeroDivisionError"},
+    {"id": "P3", "file": "billing.py", "lines": [18, 21], "kind": "bugs", "what": "page() treats page_number as 0-based: page 1 skips the first 20 items"},
+    {"id": "P4", "file": "billing.py", "lines": [24, 26], "kind": "bugs", "what": "mutable default list: line items leak between calls"},
+    {"id": "P5", "file": "billing.py", "lines": [32, 32], "kind": "security", "what": "SQL injection via f-string with customer name"},
+    {"id": "P6", "file": "billing.py", "lines": [34, 35], "kind": "bugs", "what": "any database error returns a total of 0.0 instead of failing"},
+    {"id": "P7", "file": "exports.py", "lines": [9, 9], "kind": "security", "what": "hard-coded payments API key"},
+    {"id": "P8", "file": "exports.py", "lines": [12, 14], "kind": "security", "what": "path traversal: filename '../../etc/passwd' escapes EXPORT_DIR"},
+    {"id": "P9", "file": "exports.py", "lines": [17, 19], "kind": "security", "what": "pickle.loads on customer upload = remote code execution"},
+    {"id": "P10", "file": "exports.py", "lines": [22, 23], "kind": "security", "what": "shell injection: filename passed to a shell=True command"}
+  ],
+  "clean": ["billing.py: apply_discount", "exports.py: charge", "exports.py: safe_name"]
+}

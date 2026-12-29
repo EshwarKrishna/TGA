@@ -1,0 +1,53 @@
+{
+  "label": "v3-critic-gpt41mini",
+  "models": {
+    "planner": "openai/gpt-4o-mini",
+    "bugs": "openai/gpt-4o-mini",
+    "security": "openai/gpt-4o-mini",
+    "tests": "openai/gpt-4o-mini",
+    "critic": "openai/gpt-4.1-mini"
+  },
+  "results": [
+    {
+      "label": "planted",
+      "found": "7/10",
+      "false_alarms": 0,
+      "test_suggestions": 0,
+      "seconds": 12,
+      "errors": 0,
+      "missed": [
+        "P1 AMOUNT_RE misses '$1.5M', '$2.5' (one decimal) and negatives",
+        "P3 page() treats page_number as 0-based: page 1 skips the first",
+        "P8 path traversal: filename '../../etc/passwd' escapes EXPORT_D"
+      ],
+      "false_alarm_titles": []
+    },
+    {
+      "label": "chipsight",
+      "found": "1/2",
+      "false_alarms": 13,
+      "test_suggestions": 0,
+      "seconds": 300,
+      "errors": 4,
+      "missed": [
+        "K1 NUM_RE misses '$1,328M' (letter suffix), so unsupported numb"
+      ],
+      "false_alarm_titles": [
+        "app.py:162 [high] Catching broad exceptions can hide errors",
+        "run_eval.py:184 [high] Potential crash on invalid JSON",
+        "config.py:34 [high] Missing environment variable handling",
+        "config.py:44 [high] Potential crash on missing API key",
+        "config.py:47 [high] Potential crash on missing API key",
+        "config.py:55 [high] Potential crash on missing API key",
+        "graph.py:290 [high] Regex may miss company names in question",
+        "graph.py:291 [high] Tasks may not be created for all relevant companies",
+        "ingest.py:57 [high] KeyError on missing 'ticker' key",
+        "ingest.py:59 [high] KeyError on missing 'form_type' key",
+        "ingest.py:61 [high] KeyError on missing 'fiscal_quarter' key",
+        "ingest.py:218 [high] Catching broad exceptions can hide errors",
+        "retrieval.py:64 [high] JSON decoding may fail"
+      ],
+      "total_findings": 15
+    }
+  ]
+}

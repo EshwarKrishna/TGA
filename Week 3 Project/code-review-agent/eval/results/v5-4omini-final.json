@@ -1,0 +1,56 @@
+{
+  "label": "v5-4omini-final",
+  "models": {
+    "planner": "openai/gpt-4o-mini",
+    "bugs": "openai/gpt-4o-mini",
+    "security": "openai/gpt-4o-mini",
+    "tests": "openai/gpt-4o-mini",
+    "critic": "openai/gpt-4o-mini"
+  },
+  "results": [
+    {
+      "label": "planted",
+      "found": "8/10",
+      "false_alarms": 2,
+      "test_suggestions": 1,
+      "seconds": 254,
+      "errors": 0,
+      "missed": [
+        "P3 page() treats page_number as 0-based: page 1 skips the first",
+        "P8 path traversal: filename '../../etc/passwd' escapes EXPORT_D"
+      ],
+      "false_alarm_titles": [
+        "exports.py:28 [high] Hard-coded API key exposure",
+        "exports.py:30 [high] HTTP error not handled"
+      ]
+    },
+    {
+      "label": "chipsight",
+      "found": "1/2",
+      "false_alarms": 14,
+      "test_suggestions": 0,
+      "seconds": 292,
+      "errors": 2,
+      "missed": [
+        "K1 NUM_RE misses '$1,328M' (letter suffix), so unsupported numb"
+      ],
+      "false_alarm_titles": [
+        "run_eval.py:61 [high] Potential None value for model",
+        "run_eval.py:63 [high] Invocation on None object",
+        "run_eval.py:88 [high] Potential KeyError on missing keys",
+        "run_eval.py:98 [high] Potential injection vulnerability",
+        "run_eval.py:184 [high] Potential crash on missing questions.json",
+        "config.py:34 [high] Missing environment variable handling",
+        "config.py:44 [high] Potential crash due to missing API key",
+        "config.py:47 [high] Potential crash due to missing API key",
+        "config.py:55 [high] Potential crash due to missing API key",
+        "graph.py:80 [high] Unclear error message for unknown ticker",
+        "graph.py:188 [high] Potential for incorrect responses",
+        "graph.py:290 [high] Regex may miss valid company tickers",
+        "graph.py:364 [high] Potential crash on invalid input",
+        "graph.py:403 [high] Potential IndexError from out-of-bounds access"
+      ],
+      "total_findings": 15
+    }
+  ]
+}

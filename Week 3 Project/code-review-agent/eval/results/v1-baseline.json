@@ -1,0 +1,63 @@
+{
+  "label": "v1-baseline",
+  "models": {
+    "planner": "openai/gpt-4o-mini",
+    "bugs": "openai/gpt-4o-mini",
+    "security": "openai/gpt-4o-mini",
+    "tests": "openai/gpt-4o-mini",
+    "critic": "openai/gpt-4o-mini"
+  },
+  "results": [
+    {
+      "label": "planted",
+      "found": "3/10",
+      "false_alarms": 0,
+      "test_suggestions": 2,
+      "seconds": 11,
+      "errors": 0,
+      "missed": [
+        "P2 average_invoice([]) raises ZeroDivisionError",
+        "P3 page() treats page_number as 0-based: page 1 skips the first",
+        "P4 mutable default list: line items leak between calls",
+        "P6 any database error returns a total of 0.0 instead of failing",
+        "P7 hard-coded payments API key",
+        "P8 path traversal: filename '../../etc/passwd' escapes EXPORT_D",
+        "P9 pickle.loads on customer upload = remote code execution"
+      ],
+      "false_alarm_titles": []
+    },
+    {
+      "label": "chipsight",
+      "found": "1/2",
+      "false_alarms": 19,
+      "test_suggestions": 3,
+      "seconds": 19,
+      "errors": 0,
+      "missed": [
+        "K1 NUM_RE misses '$1,328M' (letter suffix), so unsupported numb"
+      ],
+      "false_alarm_titles": [
+        "run_eval.py:60 [high] Potentially unsafe LLM invocation",
+        "run_eval.py:129 [high] Unsafe handling of LLM output",
+        "parsing.py:82 [high] Potential file path traversal vulnerability",
+        "retrieval.py:68 [high] Hard-coded API key dependency",
+        "ui_theme.py:201 [high] Incorrect fiscal year formatting",
+        "app.py:16 [medium] Potential XSS vulnerability",
+        "app.py:54 [medium] Toggle state not validated",
+        "run_eval.py:104 [medium] Potential false negatives in refusal detection",
+        "run_eval.py:120 [medium] Division by zero possible in MRR calculation",
+        "run_eval.py:126 [medium] Logic error in answerable check",
+        "config.py:26 [medium] Default value may lead to incorrect provider",
+        "config.py:44 [medium] Potentially unsafe environment variable usage",
+        "config.py:55 [medium] Potentially unsafe environment variable usage",
+        "graph.py:78 [medium] Potential None value for ticker",
+        "graph.py:104 [medium] Missing fiscal year or quarter handling",
+        "graph.py:138 [medium] Regex substitution may not work as intended",
+        "graph.py:279 [medium] Potential None filters from resolve_filters",
+        "graph.py:317 [medium] Search may fail silently",
+        "retrieval.py:64 [medium] Potential JSON decoding error"
+      ],
+      "total_findings": 23
+    }
+  ]
+}
