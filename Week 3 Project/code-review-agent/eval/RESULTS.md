@@ -2,7 +2,7 @@
 
 Two test sets, run with `uv run python eval/run_eval.py --label <name>`:
 
-- **Planted bugs**: `samples/planted_bugs/invoices` has 10 bugs planted on purpose (4 security, 6 logic) plus 3 clean functions. The answer key is `samples/planted_bugs/answer_key.json`. A finding counts as a match if it is in the right file within the bug's line range (±1). Any other non-test finding counts as a false alarm.
+- **Planted bugs**: `samples/planted_bugs/invoices` has 10 bugs planted on purpose (5 security, 5 logic) plus 3 clean functions. The answer key is `samples/planted_bugs/answer_key.json`. A finding counts as a match if it is in the right file within the bug's line range (±1). Any other non-test finding counts as a false alarm.
 - **ChipSight (real code)**: PR EshwarKrishna/TGA#1, the Week 2 project. It has 2 real bugs I already knew about: `NUM_RE` misses "$1,328M" (graph.py:426), and the calculator allows `**`, so `9**9**9**9` hangs the app (graph.py:225–237). Its "false alarms" are an upper bound, because some may be real issues I didn't know about.
 
 Each row is a **single run**. LLM output varies between runs, so treat a difference of ±1 as noise.
